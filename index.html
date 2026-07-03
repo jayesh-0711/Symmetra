@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Symmetra - The Palindromic & Number-Base Universe</title>
+    <meta name="description" content="Explore mathematical symmetry, base conversions, Lychrel numbers, and generative art/audio inspired by palindromic structures.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="glow-bg"></div>
+    
+    <header class="app-header">
+        <div class="logo-container">
+            <h1 class="logo-text">SYMME<span class="highlight">TRA</span></h1>
+            <p class="subtitle">The Palindromic &amp; Number-Base Universe</p>
+        </div>
+        <div class="header-actions">
+            <button id="random-btn" class="btn btn-secondary">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                Random Palindrome
+            </button>
+        </div>
+    </header>
+
+    <main class="app-container">
+        <!-- Control Panel Section -->
+        <section class="panel control-panel" id="controls">
+            <h2><span class="icon">⚡</span> Configuration</h2>
+            <div class="form-group">
+                <label for="number-input">Enter Number / String</label>
+                <div class="input-with-action">
+                    <input type="text" id="number-input" placeholder="e.g. 121, 1001, DEADbeef" autocomplete="off" value="12B21">
+                </div>
+            </div>
+            
+            <div class="grid-2-col">
+                <div class="form-group">
+                    <label for="input-base">Input Base</label>
+                    <select id="input-base">
+                        <option value="2">2 (Binary)</option>
+                        <option value="8">8 (Octal)</option>
+                        <option value="10" selected>10 (Decimal)</option>
+                        <option value="16">16 (Hexadecimal)</option>
+                        <option value="36">36 (Alphanumeric)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="output-base">Target Base</label>
+                    <select id="output-base">
+                        <option value="2">2 (Binary)</option>
+                        <option value="8">8 (Octal)</option>
+                        <option value="10">10 (Decimal)</option>
+                        <option value="16" selected>16 (Hexadecimal)</option>
+                        <option value="36">36 (Alphanumeric)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="quick-bases-bar">
+                <span>Try:</span>
+                <button type="button" class="tag" data-val="121" data-base="10">121₁₀</button>
+                <button type="button" class="tag" data-val="101101" data-base="2">101101₂</button>
+                <button type="button" class="tag" data-val="ABA" data-base="16">ABA₁₆</button>
+                <button type="button" class="tag" data-val="7337" data-base="10">7337₁₀</button>
+            </div>
+        </section>
+
+        <!-- Symmetry Arch Visualizer -->
+        <section class="panel visualizer-panel" id="visualizer">
+            <div class="panel-header">
+                <h2><span class="icon">🔍</span> Symmetry Arch Visualizer</h2>
+                <div class="status-indicator" id="symmetry-badge">Checking...</div>
+            </div>
+            
+            <div class="visualization-container">
+                <!-- SVG layer for arches -->
+                <svg id="arch-svg" class="arch-svg"></svg>
+                <!-- HTML digits list -->
+                <div id="digits-container" class="digits-container"></div>
+            </div>
+            
+            <div class="comparison-details" id="comparison-details">
+                <!-- Detailed character alignment output -->
+            </div>
+        </section>
+
+        <!-- Conversions & Multi-Base Grid -->
+        <section class="panel grid-panel" id="conversions">
+            <h2><span class="icon">📊</span> Multi-Base Matrix</h2>
+            <div class="matrix-grid" id="matrix-grid">
+                <!-- Javascript will populate base cards (2, 8, 10, 16, and Custom) -->
+            </div>
+        </section>
+
+        <!-- Reverse & Add / Lychrel Odyssey -->
+        <section class="panel odyssey-panel" id="odyssey">
+            <div class="panel-header">
+                <h2><span class="icon">🔄</span> The Reverse-&-Add Odyssey</h2>
+                <button id="run-odyssey-btn" class="btn btn-primary btn-sm">Animate Journey</button>
+            </div>
+            <p class="panel-desc">Add a number to its reverse to see if it leads to a palindrome. Candidates like 196 may run forever!</p>
+            <div id="odyssey-steps" class="odyssey-steps">
+                <div class="empty-state">Click "Animate Journey" to trace the path to symmetry.</div>
+            </div>
+        </section>
+
+        <!-- Geometric Math Art Mandala -->
+        <section class="panel art-panel" id="art">
+            <div class="panel-header">
+                <h2><span class="icon">🎨</span> Symmetric Math Mandala</h2>
+                <button id="download-art-btn" class="btn btn-secondary btn-sm" title="Save Pattern">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                </button>
+            </div>
+            <div class="canvas-container">
+                <canvas id="mandala-canvas" width="400" height="400"></canvas>
+            </div>
+            <div class="art-controls">
+                <label for="mandala-speed">Rotation</label>
+                <input type="range" id="mandala-speed" min="0" max="50" value="15">
+            </div>
+        </section>
+
+        <!-- Audio Synthesizer -->
+        <section class="panel audio-panel" id="audio">
+            <div class="panel-header">
+                <h2><span class="icon">🎵</span> Audio-Symmetry Synth</h2>
+                <div class="synth-controls">
+                    <button id="play-btn" class="btn btn-primary btn-sm">▶ Play Symmetry</button>
+                    <button id="stop-btn" class="btn btn-danger btn-sm" disabled>■ Stop</button>
+                </div>
+            </div>
+            <p class="panel-desc">Hear the symmetry of the digits. Palindromes generate identical chord progressions and melodies forwards and backwards.</p>
+            <div class="synth-display">
+                <div class="waveform-bar" id="audio-visualizer-bar">
+                    <!-- Audio visualization peaks -->
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                </div>
+                <div class="oscillator-controls">
+                    <label>Waveform:
+                        <select id="synth-wave">
+                            <option value="sine">Sine (Mellow)</option>
+                            <option value="triangle" selected>Triangle (Soft)</option>
+                            <option value="sawtooth">Sawtooth (Bright)</option>
+                            <option value="square">Square (Retro)</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bitwise Laboratory Panel -->
+        <section class="panel bitwise-panel" id="bitwise-lab">
+            <div class="panel-header">
+                <h2><span class="icon">🧪</span> Interactive Bitwise Laboratory</h2>
+                <div class="bitwise-selectors">
+                    <span class="bitwise-badge" id="bitwise-result-badge">Result: 0</span>
+                </div>
+            </div>
+            <p class="panel-desc">Perform binary operations on two numbers. Hover over any bit column to see how the signals flow through the logic gate diagram!</p>
+            
+            <div class="bitwise-layout">
+                <!-- Inputs & Bit Grid -->
+                <div class="bitwise-workbench">
+                    <div class="bitwise-inputs">
+                        <div class="form-group">
+                            <label for="bit-a-input">Number A</label>
+                            <input type="text" id="bit-a-input" value="170">
+                        </div>
+                        <div class="form-group">
+                            <label for="bit-op-select">Operator</label>
+                            <select id="bit-op-select">
+                                <option value="AND" selected>AND (&amp;)</option>
+                                <option value="OR">OR (|)</option>
+                                <option value="XOR">XOR (^)</option>
+                                <option value="NOT">NOT (~ A)</option>
+                                <option value="LSHIFT">Left Shift (&lt;&lt;)</option>
+                                <option value="RSHIFT">Right Shift (&gt;&gt;)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="bit-b-group">
+                            <label for="bit-b-input">Number B (or shift count)</label>
+                            <input type="text" id="bit-b-input" value="85">
+                        </div>
+                    </div>
+                    
+                    <!-- Decimal Result Display -->
+                    <div class="bitwise-result-row" id="bitwise-decimal-result">
+                        Result (Decimal): <strong class="val-dec">0</strong>
+                    </div>
+                    
+                    <!-- Binary Matrix Visualizer -->
+                    <div class="bit-alignment-container">
+                        <div class="bit-row" id="bit-row-a">
+                            <span class="row-label">A (Binary)</span>
+                            <div class="bit-cells" id="bit-cells-a"></div>
+                        </div>
+                        <div class="bit-row" id="bit-row-op">
+                            <span class="row-label">Operator</span>
+                            <div class="bit-cells" id="bit-cells-op"></div>
+                        </div>
+                        <div class="bit-row" id="bit-row-b">
+                            <span class="row-label">B (Binary)</span>
+                            <div class="bit-cells" id="bit-cells-b"></div>
+                        </div>
+                        <div class="bit-row divider"></div>
+                        <div class="bit-row" id="bit-row-res">
+                            <span class="row-label">Result (Binary)</span>
+                            <div class="bit-cells" id="bit-cells-res"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Logic Gate Diagram Panel -->
+                <div class="logic-gate-container">
+                    <div class="gate-header" id="gate-header-title">AND Gate Simulator</div>
+                    <div class="gate-visualizer">
+                        <svg id="gate-svg" viewBox="0 0 300 180" width="100%" height="100%">
+                            <!-- Gate paths will be dynamically drawn in JS -->
+                        </svg>
+                    </div>
+                    <div class="gate-tooltip" id="gate-tooltip">Hover over a bit column above to stimulate the logic gate.</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-footer">
+        <p>Built with ❤️ for mathematical symmetry. Run locally or host on GitHub Pages/Vercel.</p>
+    </footer>
+
+    <!-- App Logic -->
+    <script src="app.js"></script>
+</body>
+</html>
