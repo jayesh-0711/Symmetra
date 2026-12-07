@@ -1,123 +1,399 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Symmetra - The Palindromic & Number-Base Universe</title>
-    <meta name="description" content="Explore mathematical symmetry, base conversions, Lychrel numbers, and generative art/audio inspired by palindromic structures.">
+    <meta name="description"
+        content="Explore mathematical symmetry, base conversions, string palindrome algorithms, natural language palindromes, batch analysis, and generative art/audio.">
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;500;700&display=swap"
+        rel="stylesheet">
     <!-- Stylesheet -->
     <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
     <div class="glow-bg"></div>
-    
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
     <header class="app-header">
         <div class="logo-container">
             <h1 class="logo-text">SYMME<span class="highlight">TRA</span></h1>
-            <p class="subtitle">The Palindromic &amp; Number-Base Universe</p>
+            <p class="subtitle">Palindromic, Algorithmic &amp; Number-Base Workbench</p>
         </div>
         <div class="header-actions">
+            <button id="share-btn" class="btn btn-secondary" title="Copy shareable link to current state">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="18" cy="5" r="3" />
+                    <circle cx="6" cy="12" r="3" />
+                    <circle cx="18" cy="19" r="3" />
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                </svg>
+                Share Link
+            </button>
             <button id="random-btn" class="btn btn-secondary">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+                </svg>
                 Random Palindrome
             </button>
         </div>
     </header>
 
+    <!-- Workspace Focus Tabs -->
+    <nav class="workspace-nav" aria-label="Workspace View">
+        <button type="button" class="ws-tab active" data-ws="all">All Panels</button>
+        <button type="button" class="ws-tab" data-ws="numbers">Numbers &amp; Theory</button>
+        <button type="button" class="ws-tab" data-ws="text">Text &amp; Algorithms</button>
+        <button type="button" class="ws-tab" data-ws="batch">Batch &amp; Export</button>
+        <button type="button" class="ws-tab" data-ws="bitwise">Bitwise Lab</button>
+        <button type="button" class="ws-tab" data-ws="creative">Creative Studio</button>
+    </nav>
+
     <main class="app-container">
         <!-- Control Panel Section -->
-        <section class="panel control-panel" id="controls">
-            <h2><span class="icon">⚡</span> Configuration</h2>
-            <div class="form-group">
-                <label for="number-input">Enter Number / String</label>
-                <div class="input-with-action">
-                    <input type="text" id="number-input" placeholder="e.g. 121, 1001, DEADbeef" autocomplete="off" value="12B21">
-                </div>
-            </div>
-            
-            <div class="grid-2-col">
-                <div class="form-group">
-                    <label for="input-base">Input Base</label>
-                    <select id="input-base">
-                        <option value="2">2 (Binary)</option>
-                        <option value="8">8 (Octal)</option>
-                        <option value="10" selected>10 (Decimal)</option>
-                        <option value="16">16 (Hexadecimal)</option>
-                        <option value="36">36 (Alphanumeric)</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="output-base">Target Base</label>
-                    <select id="output-base">
-                        <option value="2">2 (Binary)</option>
-                        <option value="8">8 (Octal)</option>
-                        <option value="10">10 (Decimal)</option>
-                        <option value="16" selected>16 (Hexadecimal)</option>
-                        <option value="36">36 (Alphanumeric)</option>
-                    </select>
+        <section class="panel control-panel" id="controls" data-workspaces="all numbers text">
+            <div class="panel-header">
+                <h2><span class="icon">⚡</span> Configuration</h2>
+                <div class="mode-switch" role="tablist" aria-label="Input Mode">
+                    <button type="button" class="mode-btn active" id="mode-number-btn" data-mode="number">Number</button>
+                    <button type="button" class="mode-btn" id="mode-text-btn" data-mode="text">Text / Words</button>
                 </div>
             </div>
 
-            <div class="quick-bases-bar">
-                <span>Try:</span>
-                <button type="button" class="tag" data-val="121" data-base="10">121₁₀</button>
-                <button type="button" class="tag" data-val="101101" data-base="2">101101₂</button>
-                <button type="button" class="tag" data-val="ABA" data-base="16">ABA₁₆</button>
-                <button type="button" class="tag" data-val="7337" data-base="10">7337₁₀</button>
+            <!-- Number Mode Controls -->
+            <div id="number-mode-controls">
+                <div class="form-group">
+                    <label for="number-input">Enter Number (supports 0x, 0b, 0o prefixes)</label>
+                    <div class="input-with-action">
+                        <input type="text" id="number-input" placeholder="e.g. 121, 1001, 0x12B21" autocomplete="off"
+                            value="12B21">
+                    </div>
+                </div>
+
+                <div class="base-select-row">
+                    <div class="form-group">
+                        <label for="input-base">Input Base</label>
+                        <select id="input-base">
+                            <option value="2">2 (Binary)</option>
+                            <option value="8">8 (Octal)</option>
+                            <option value="10">10 (Decimal)</option>
+                            <option value="16" selected>16 (Hexadecimal)</option>
+                            <option value="36">36 (Alphanumeric)</option>
+                            <option value="custom">Custom (2–62)</option>
+                        </select>
+                        <input type="number" id="input-custom-base" class="custom-base-input hidden" min="2" max="62"
+                            value="12" aria-label="Custom input base">
+                    </div>
+
+                    <button type="button" id="swap-bases-btn" class="btn btn-secondary btn-icon"
+                        title="Swap Input & Target Bases (converts value)">⇄</button>
+
+                    <div class="form-group">
+                        <label for="output-base">Target Base</label>
+                        <select id="output-base">
+                            <option value="2">2 (Binary)</option>
+                            <option value="8">8 (Octal)</option>
+                            <option value="10" selected>10 (Decimal)</option>
+                            <option value="16">16 (Hexadecimal)</option>
+                            <option value="36">36 (Alphanumeric)</option>
+                            <option value="custom">Custom (2–62)</option>
+                        </select>
+                        <input type="number" id="output-custom-base" class="custom-base-input hidden" min="2" max="62"
+                            value="7" aria-label="Custom target base">
+                    </div>
+                </div>
+
+                <div class="quick-bases-bar">
+                    <span>Try:</span>
+                    <button type="button" class="tag" data-val="121" data-base="10">121₁₀</button>
+                    <button type="button" class="tag" data-val="101101" data-base="2">101101₂</button>
+                    <button type="button" class="tag" data-val="ABA" data-base="16">ABA₁₆</button>
+                    <button type="button" class="tag" data-val="585" data-base="10" data-out="2">585₁₀→₂</button>
+                    <button type="button" class="tag" data-val="196" data-base="10" data-out="10">196₁₀</button>
+                </div>
+            </div>
+
+            <!-- Text / Natural Language Mode Controls -->
+            <div id="text-mode-controls" class="hidden">
+                <div class="form-group">
+                    <label for="text-input">Enter Word, Phrase, Sentence or Unicode String</label>
+                    <textarea id="text-input" rows="3"
+                        placeholder="e.g. A man, a plan, a canal: Panama!">A man, a plan, a canal: Panama!</textarea>
+                </div>
+
+                <div class="text-options-grid">
+                    <label class="checkbox-pill">
+                        <input type="checkbox" id="opt-ignore-case" checked>
+                        <span>Ignore Case</span>
+                    </label>
+                    <label class="checkbox-pill">
+                        <input type="checkbox" id="opt-ignore-punct" checked>
+                        <span>Ignore Spaces &amp; Punctuation</span>
+                    </label>
+                    <label class="checkbox-pill">
+                        <input type="checkbox" id="opt-ignore-diacritics" checked>
+                        <span>Ignore Accents</span>
+                    </label>
+                </div>
+
+                <div class="form-group" style="margin-top: 0.75rem;">
+                    <label for="text-unit-select">Comparison Unit</label>
+                    <select id="text-unit-select">
+                        <option value="char" selected>Characters (Unicode Grapheme-Safe)</option>
+                        <option value="word">Words (Word-by-Word Palindrome)</option>
+                    </select>
+                </div>
+
+                <div class="quick-bases-bar">
+                    <span>Try:</span>
+                    <button type="button" class="tag text-tag" data-unit="char"
+                        data-text="A man, a plan, a canal: Panama!">Panama</button>
+                    <button type="button" class="tag text-tag" data-unit="char"
+                        data-text="Was it a car or a cat I saw?">Cat/Car</button>
+                    <button type="button" class="tag text-tag" data-unit="word"
+                        data-text="King, are you glad you are king?">Word-Pal</button>
+                    <button type="button" class="tag text-tag" data-unit="char"
+                        data-text="Crème brûlée">Accents</button>
+                </div>
             </div>
         </section>
 
         <!-- Symmetry Arch Visualizer -->
-        <section class="panel visualizer-panel" id="visualizer">
+        <section class="panel visualizer-panel" id="visualizer" data-workspaces="all numbers text">
             <div class="panel-header">
                 <h2><span class="icon">🔍</span> Symmetry Arch Visualizer</h2>
-                <div class="status-indicator" id="symmetry-badge">Checking...</div>
+                <div class="header-badges">
+                    <button type="button" id="copy-normalized-btn" class="btn btn-secondary btn-sm"
+                        title="Copy active evaluated sequence">Copy</button>
+                    <div class="status-indicator" id="symmetry-badge">Checking...</div>
+                </div>
             </div>
-            
+
             <div class="visualization-container">
-                <!-- SVG layer for arches -->
                 <svg id="arch-svg" class="arch-svg"></svg>
-                <!-- HTML digits list -->
                 <div id="digits-container" class="digits-container"></div>
             </div>
-            
+
             <div class="comparison-details" id="comparison-details">
-                <!-- Detailed character alignment output -->
+                <!-- Detailed character/word alignment output -->
             </div>
         </section>
 
         <!-- Conversions & Multi-Base Grid -->
-        <section class="panel grid-panel" id="conversions">
-            <h2><span class="icon">📊</span> Multi-Base Matrix</h2>
+        <section class="panel grid-panel" id="conversions" data-workspaces="all numbers">
+            <div class="panel-header">
+                <h2><span class="icon">📊</span> Multi-Base Matrix</h2>
+                <span class="panel-meta" id="matrix-meta">Click any copy button to copy representation</span>
+            </div>
             <div class="matrix-grid" id="matrix-grid">
-                <!-- Javascript will populate base cards (2, 8, 10, 16, and Custom) -->
+                <!-- Javascript will populate base cards -->
             </div>
         </section>
 
-        <!-- Reverse & Add / Lychrel Odyssey -->
-        <section class="panel odyssey-panel" id="odyssey">
+        <!-- String Palindrome Algorithm Toolkit (Item 3 & 4) -->
+        <section class="panel algo-panel" id="algo-toolkit" data-workspaces="all text numbers">
             <div class="panel-header">
-                <h2><span class="icon">🔄</span> The Reverse-&-Add Odyssey</h2>
-                <button id="run-odyssey-btn" class="btn btn-primary btn-sm">Animate Journey</button>
+                <h2><span class="icon">🧠</span> String Palindrome Algorithm Toolkit</h2>
+                <span class="panel-meta" id="algo-token-count">0 tokens</span>
             </div>
-            <p class="panel-desc">Add a number to its reverse to see if it leads to a palindrome. Candidates like 196 may run forever!</p>
-            <div id="odyssey-steps" class="odyssey-steps">
-                <div class="empty-state">Click "Animate Journey" to trace the path to symmetry.</div>
+            <p class="panel-desc">Real-time algorithmic analysis on the active normalized sequence: Manacher's LPS,
+                Dynamic Programming minimum insertions, optimal palindrome partitioning, and KMP completion helper.</p>
+
+            <div class="algo-grid">
+                <div class="algo-card">
+                    <div class="algo-card-header">
+                        <span class="algo-label">Longest Palindromic Substring (Manacher)</span>
+                        <span class="algo-metric" id="algo-lps-metric">Len: 0</span>
+                    </div>
+                    <div class="algo-value token-flow" id="algo-lps-val">—</div>
+                    <div class="algo-sub" id="algo-lps-sub">Range: —</div>
+                </div>
+
+                <div class="algo-card">
+                    <div class="algo-card-header">
+                        <span class="algo-label">Longest Palindromic Subsequence (DP)</span>
+                        <span class="algo-metric" id="algo-lpsq-metric">Len: 0</span>
+                    </div>
+                    <div class="algo-value token-flow" id="algo-lpsq-val">—</div>
+                    <div class="algo-sub" id="algo-lpsq-sub">Optimal subsequence</div>
+                </div>
+
+                <div class="algo-card">
+                    <div class="algo-card-header">
+                        <span class="algo-label">Min Edits to Palindrome</span>
+                        <span class="algo-metric" id="algo-edits-metric">0 insertions</span>
+                    </div>
+                    <div class="algo-value token-flow" id="algo-edits-val">—</div>
+                    <div class="algo-sub" id="algo-edits-sub">Substitutions: 0</div>
+                </div>
+
+                <div class="algo-card">
+                    <div class="algo-card-header">
+                        <span class="algo-label">Min Palindrome Partitioning</span>
+                        <span class="algo-metric" id="algo-part-metric">0 cuts</span>
+                    </div>
+                    <div class="algo-value token-flow" id="algo-part-val">—</div>
+                    <div class="algo-sub" id="algo-part-sub">Optimal palindromic chunks</div>
+                </div>
+
+                <div class="algo-card algo-card-wide">
+                    <div class="algo-card-header">
+                        <span class="algo-label">Palindrome Completion Helper (KMP)</span>
+                        <div class="algo-actions">
+                            <button type="button" id="apply-completion-btn" class="btn btn-primary btn-sm">Apply
+                                Suffix</button>
+                            <button type="button" id="copy-completion-btn"
+                                class="btn btn-secondary btn-sm">Copy</button>
+                        </div>
+                    </div>
+                    <div class="completion-rows">
+                        <div class="completion-row">
+                            <span class="comp-tag">Append Suffix:</span>
+                            <span class="comp-val" id="algo-comp-append">—</span>
+                        </div>
+                        <div class="completion-row">
+                            <span class="comp-tag">Prepend Prefix:</span>
+                            <span class="comp-val" id="algo-comp-prepend">—</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Number Theory & Multi-Base Search (Item 3) -->
+        <section class="panel theory-panel" id="number-theory" data-workspaces="all numbers">
+            <div class="panel-header">
+                <h2><span class="icon">🔢</span> Number Theory &amp; Dual-Base Search</h2>
+                <span class="panel-meta" id="theory-base-meta">Target Base: 10</span>
+            </div>
+
+            <div class="theory-layout">
+                <!-- Current Value Properties & Prev/Next Palindrome -->
+                <div class="theory-inspector">
+                    <h3>Active Number Properties</h3>
+                    <div class="theory-props-grid">
+                        <div class="prop-box">
+                            <span class="prop-label">Primality (Miller-Rabin)</span>
+                            <strong class="prop-val" id="theory-prime-status">—</strong>
+                        </div>
+                        <div class="prop-box">
+                            <span class="prop-label">Palindromic Prime / Emirp</span>
+                            <strong class="prop-val" id="theory-palprime-status">—</strong>
+                        </div>
+                        <div class="prop-box">
+                            <span class="prop-label">Previous Palindrome (Target Base)</span>
+                            <div class="prop-action-row">
+                                <strong class="prop-val mono" id="theory-prev-pal">—</strong>
+                                <button type="button" id="load-prev-pal-btn" class="btn btn-secondary btn-xs">Load</button>
+                            </div>
+                        </div>
+                        <div class="prop-box">
+                            <span class="prop-label">Next Palindrome (Target Base)</span>
+                            <div class="prop-action-row">
+                                <strong class="prop-val mono" id="theory-next-pal">—</strong>
+                                <button type="button" id="load-next-pal-btn" class="btn btn-secondary btn-xs">Load</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dual-Base Palindrome Range Search -->
+                <div class="theory-search">
+                    <div class="theory-search-header">
+                        <h3>Dual-Base Palindrome Finder</h3>
+                        <div class="export-inline">
+                            <button type="button" id="export-search-csv" class="btn btn-secondary btn-xs"
+                                disabled>CSV</button>
+                            <button type="button" id="export-search-json" class="btn btn-secondary btn-xs"
+                                disabled>JSON</button>
+                        </div>
+                    </div>
+                    <div class="search-controls-grid">
+                        <div class="form-group">
+                            <label for="search-start">Start (Dec)</label>
+                            <input type="text" id="search-start" value="1">
+                        </div>
+                        <div class="form-group">
+                            <label for="search-end">End (Dec)</label>
+                            <input type="text" id="search-end" value="100000">
+                        </div>
+                        <div class="form-group">
+                            <label for="search-base-a">Base A</label>
+                            <input type="number" id="search-base-a" min="2" max="36" value="10">
+                        </div>
+                        <div class="form-group">
+                            <label for="search-base-b">Base B</label>
+                            <input type="number" id="search-base-b" min="2" max="36" value="2">
+                        </div>
+                    </div>
+                    <div class="search-action-bar">
+                        <label class="checkbox-pill">
+                            <input type="checkbox" id="search-primes-only">
+                            <span>Primes Only</span>
+                        </label>
+                        <button type="button" id="run-dual-search-btn" class="btn btn-primary btn-sm">Find
+                            Matches</button>
+                    </div>
+                    <div class="search-results-meta" id="search-results-meta">Run a search to find numbers palindromic in
+                        both bases (click a result to inspect).</div>
+                    <div class="search-results-list" id="search-results-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Creative Studio Active Source Panel (shown in Creative Studio tab) -->
+        <section class="panel creative-source-panel hidden" id="creative-source-panel" data-workspaces="creative">
+            <div class="panel-header">
+                <h2><span class="icon">✨</span> Creative Source Inspector</h2>
+                <div class="header-badges">
+                    <div class="mode-switch" role="tablist" aria-label="Creative Source Mode">
+                        <button type="button" class="mode-btn active" id="creative-mode-number">Number</button>
+                        <button type="button" class="mode-btn" id="creative-mode-text">Text / Words</button>
+                    </div>
+                    <div class="status-indicator" id="creative-symmetry-badge">Checking...</div>
+                </div>
+            </div>
+            <div class="creative-source-grid">
+                <div class="creative-input-box">
+                    <label for="creative-live-input" id="creative-input-label">Creating art &amp; audio for (Number)</label>
+                    <div class="creative-input-row">
+                        <input type="text" id="creative-live-input" autocomplete="off"
+                            placeholder="Type a number or text...">
+                        <button type="button" id="creative-edit-full-btn" class="btn btn-secondary btn-sm"
+                            title="Open full Configuration & Visualizer">Full Controls</button>
+                    </div>
+                    <div class="creative-conversion-info" id="creative-conversion-info">
+                        Source: —
+                    </div>
+                </div>
+                <div class="creative-tokens-box">
+                    <span class="creative-tokens-label">Active Symmetry Sequence (drives Mandala rings &amp; Synth notes):</span>
+                    <div class="creative-token-strip" id="creative-token-strip"></div>
+                </div>
             </div>
         </section>
 
         <!-- Geometric Math Art Mandala -->
-        <section class="panel art-panel" id="art">
+        <section class="panel art-panel" id="art" data-workspaces="all creative">
             <div class="panel-header">
                 <h2><span class="icon">🎨</span> Symmetric Math Mandala</h2>
                 <button id="download-art-btn" class="btn btn-secondary btn-sm" title="Save Pattern">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+                    </svg>
                 </button>
             </div>
+            <div class="creative-sub-caption" id="art-source-caption">Generating for: —</div>
             <div class="canvas-container">
                 <canvas id="mandala-canvas" width="400" height="400"></canvas>
             </div>
@@ -128,7 +404,7 @@
         </section>
 
         <!-- Audio Synthesizer -->
-        <section class="panel audio-panel" id="audio">
+        <section class="panel audio-panel" id="audio" data-workspaces="all creative">
             <div class="panel-header">
                 <h2><span class="icon">🎵</span> Audio-Symmetry Synth</h2>
                 <div class="synth-controls">
@@ -136,10 +412,11 @@
                     <button id="stop-btn" class="btn btn-danger btn-sm" disabled>■ Stop</button>
                 </div>
             </div>
-            <p class="panel-desc">Hear the symmetry of the digits. Palindromes generate identical chord progressions and melodies forwards and backwards.</p>
+            <div class="creative-sub-caption" id="audio-source-caption">Synthesizing for: —</div>
+            <p class="panel-desc">Hear the symmetry of the tokens/digits. Palindromes generate identical chord
+                progressions and melodies forwards and backwards.</p>
             <div class="synth-display">
                 <div class="waveform-bar" id="audio-visualizer-bar">
-                    <!-- Audio visualization peaks -->
                     <div class="bar"></div>
                     <div class="bar"></div>
                     <div class="bar"></div>
@@ -162,18 +439,110 @@
             </div>
         </section>
 
+        <!-- Batch / Bulk Analyzer & Export Panel (Item 5) -->
+        <section class="panel batch-panel" id="batch-panel" data-workspaces="all batch">
+            <div class="panel-header">
+                <h2><span class="icon">📦</span> Batch / Bulk Analyzer &amp; Export</h2>
+                <div class="batch-header-actions">
+                    <label class="btn btn-secondary btn-sm file-upload-btn">
+                        Upload .txt / .csv
+                        <input type="file" id="batch-file-input" accept=".txt,.csv" hidden>
+                    </label>
+                    <button type="button" id="batch-export-csv" class="btn btn-secondary btn-sm" disabled>Export
+                        CSV</button>
+                    <button type="button" id="batch-export-json" class="btn btn-secondary btn-sm" disabled>Export
+                        JSON</button>
+                </div>
+            </div>
+            <p class="panel-desc">Paste a list of numbers or text phrases (one per line or comma-separated) to check
+                symmetry, convert bases, compute minimum edits, and export structured results.</p>
+
+            <div class="batch-layout">
+                <div class="batch-input-col">
+                    <div class="batch-controls-row">
+                        <div class="form-group">
+                            <label for="batch-mode">Batch Mode</label>
+                            <select id="batch-mode">
+                                <option value="number" selected>Numbers (Base &amp; Theory)</option>
+                                <option value="text">Text / Phrases (Natural Language)</option>
+                            </select>
+                        </div>
+                        <div class="form-group batch-num-only">
+                            <label for="batch-in-base">Input Base</label>
+                            <select id="batch-in-base">
+                                <option value="auto" selected>Auto (0x/0b/10)</option>
+                                <option value="2">2 (Binary)</option>
+                                <option value="8">8 (Octal)</option>
+                                <option value="10">10 (Decimal)</option>
+                                <option value="16">16 (Hex)</option>
+                                <option value="36">36</option>
+                            </select>
+                        </div>
+                        <div class="form-group batch-num-only">
+                            <label for="batch-out-base">Target Base</label>
+                            <select id="batch-out-base">
+                                <option value="2">2 (Binary)</option>
+                                <option value="10" selected>10 (Decimal)</option>
+                                <option value="16">16 (Hex)</option>
+                                <option value="36">36</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <textarea id="batch-textarea" rows="7" placeholder="Enter one item per line...">121
+196
+585
+0x12B21
+7337
+1234
+9009</textarea>
+
+                    <div class="batch-run-row">
+                        <button type="button" id="batch-sample-btn" class="btn btn-secondary btn-sm">Load Sample</button>
+                        <button type="button" id="batch-run-btn" class="btn btn-primary btn-sm">Analyze Batch</button>
+                    </div>
+                </div>
+
+                <div class="batch-results-col">
+                    <div class="batch-summary-bar" id="batch-summary-bar">
+                        <div class="summary-stat"><span>Total</span><strong id="bs-total">0</strong></div>
+                        <div class="summary-stat emerald"><span>Palindromes</span><strong id="bs-pal">0</strong></div>
+                        <div class="summary-stat pink"><span>Asymmetric</span><strong id="bs-asym">0</strong></div>
+                        <div class="summary-stat"><span>Invalid</span><strong id="bs-inv">0</strong></div>
+                    </div>
+
+                    <div class="batch-filter-bar">
+                        <button type="button" class="filter-chip active" data-filter="all">All</button>
+                        <button type="button" class="filter-chip" data-filter="palindrome">Palindromes Only</button>
+                        <button type="button" class="filter-chip" data-filter="asymmetric">Asymmetric Only</button>
+                    </div>
+
+                    <div class="batch-table-wrap">
+                        <table class="batch-table" id="batch-table">
+                            <thead id="batch-thead"></thead>
+                            <tbody id="batch-tbody">
+                                <tr>
+                                    <td colspan="6" class="empty-td">Click "Analyze Batch" to process your items.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- Bitwise Laboratory Panel -->
-        <section class="panel bitwise-panel" id="bitwise-lab">
+        <section class="panel bitwise-panel" id="bitwise-lab" data-workspaces="all bitwise">
             <div class="panel-header">
                 <h2><span class="icon">🧪</span> Interactive Bitwise Laboratory</h2>
                 <div class="bitwise-selectors">
                     <span class="bitwise-badge" id="bitwise-result-badge">Result: 0</span>
                 </div>
             </div>
-            <p class="panel-desc">Perform binary operations on two numbers. Hover over any bit column to see how the signals flow through the logic gate diagram!</p>
-            
+            <p class="panel-desc">Perform binary operations on two numbers. Hover over any bit column to see how the
+                signals flow through the logic gate diagram!</p>
+
             <div class="bitwise-layout">
-                <!-- Inputs & Bit Grid -->
                 <div class="bitwise-workbench">
                     <div class="bitwise-inputs">
                         <div class="form-group">
@@ -196,13 +565,13 @@
                             <input type="text" id="bit-b-input" value="85">
                         </div>
                     </div>
-                    
-                    <!-- Decimal Result Display -->
+
                     <div class="bitwise-result-row" id="bitwise-decimal-result">
                         Result (Decimal): <strong class="val-dec">0</strong>
+                        <button type="button" id="copy-bitwise-btn" class="btn btn-secondary btn-xs"
+                            style="margin-left:auto;">Copy</button>
                     </div>
-                    
-                    <!-- Binary Matrix Visualizer -->
+
                     <div class="bit-alignment-container">
                         <div class="bit-row" id="bit-row-a">
                             <span class="row-label">A (Binary)</span>
@@ -223,26 +592,26 @@
                         </div>
                     </div>
                 </div>
-                
-                <!-- Logic Gate Diagram Panel -->
+
                 <div class="logic-gate-container">
                     <div class="gate-header" id="gate-header-title">AND Gate Simulator</div>
                     <div class="gate-visualizer">
-                        <svg id="gate-svg" viewBox="0 0 300 180" width="100%" height="100%">
-                            <!-- Gate paths will be dynamically drawn in JS -->
-                        </svg>
+                        <svg id="gate-svg" viewBox="0 0 300 180" width="100%" height="100%"></svg>
                     </div>
-                    <div class="gate-tooltip" id="gate-tooltip">Hover over a bit column above to stimulate the logic gate.</div>
+                    <div class="gate-tooltip" id="gate-tooltip">Hover over a bit column above to stimulate the logic
+                        gate.</div>
                 </div>
             </div>
         </section>
     </main>
 
     <footer class="app-footer">
-        <p>Built with ❤️ for mathematical symmetry. Run locally or host on GitHub Pages/Vercel.</p>
+        <p>Built with ❤️ for mathematical symmetry, algorithmic analysis &amp; practical workflows.</p>
     </footer>
 
     <!-- App Logic -->
+    <script src="algorithms.js"></script>
     <script src="app.js"></script>
 </body>
+
 </html>
