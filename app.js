@@ -5,6 +5,29 @@
 
 const Algo = window.SymmetraAlgo;
 
+// Security & Performance Limits
+const LIMITS = Object.freeze({
+    MAX_NUMBER_CHARS: Algo.MAX_NUMBER_DIGITS || 512,
+    MAX_TEXT_CHARS: 20000,
+    MAX_SEARCH_CHARS: Algo.MAX_SEARCH_DIGITS || 64,
+    MAX_BITWISE_CHARS: 256,
+    MAX_UPLOAD_BYTES: 1024 * 1024, // 1 MB
+    MAX_BATCH_LINES: 5000,
+    MAX_BATCH_LINE_CHARS: 2000,
+    MAX_TABLE_RENDER_ROWS: 500
+});
+
+const ALLOWED_UPLOAD_MIMES = new Set([
+    "text/plain",
+    "text/csv",
+    "application/csv",
+    "application/vnd.ms-excel",
+    "text/comma-separated-values"
+]);
+
+const DANGEROUS_DOUBLE_EXT_RE = /\.(exe|dll|bat|cmd|com|scr|msi|msp|vbs|vbe|js|jse|wsf|wsh|ps1|psm1|sh|bash|zsh|py|rb|pl|php|asp|aspx|jsp|html|htm|svg|xml|xhtml|hta|jar|apk|elf|so|dylib|bin|sys|drv|lnk|pif|reg|docm|xlsm|pptm)\.(txt|csv)$/i;
+const ALLOWED_WAVE_TYPES = new Set(["sine", "triangle", "sawtooth", "square"]);
+
 // Application State
 const state = {
     mode: "number", // "number" | "text"
@@ -181,7 +204,10 @@ function downloadFile(filename, content, mimeType) {
     const link = document.createElement("a");
     link.href = url;
     link.download = filename;
+    link.rel = "noopener";
+    document.body.appendChild(link);
     link.click();
+    link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
@@ -362,10 +388,15 @@ function bindEvents() {
         });
     });
 
-    // Resize Arches
+    // Resize Arches & Font-ready redraw
     window.addEventListener("resize", () => {
         drawSymmetryArches(state.activeTokens);
     });
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+            drawSymmetryArches(state.activeTokens);
+        });
+    }
 }
 
 // --- Workspace & Mode Management ---
@@ -456,10 +487,11 @@ function loadStateFromUrl() {
     }
 
     if (params.has("val")) {
+        const rawVal = params.get("val") || "";
         if (state.mode === "text") {
-            dom.textInput.value = params.get("val");
+            dom.textInput.value = rawVal.slice(0, LIMITS.MAX_TEXT_CHARS);
         } else {
-            dom.numInput.value = params.get("val");
+            dom.numInput.value = rawVal.slice(0, LIMITS.MAX_NUMBER_CHARS + 2);
         }
     }
 
@@ -502,6 +534,10 @@ function updateApp() {
 }
 
 function updateNumberMode() {
+    if (dom.numInput.value.length > LIMITS.MAX_NUMBER_CHARS + 2) {
+        dom.numInput.value = dom.numInput.value.slice(0, LIMITS.MAX_NUMBER_CHARS + 2);
+        showToast(`Number input capped at ${LIMITS.MAX_NUMBER_CHARS} characters for safety.`, "info");
+    }
     state.inputValue = dom.numInput.value;
     state.inputBase = getEffectiveBase(dom.inputBaseSelect, dom.inputCustomBase);
     state.outputBase = getEffectiveBase(dom.outputBaseSelect, dom.outputCustomBase);
@@ -515,8 +551,17 @@ function updateNumberMode() {
 
         dom.symmetryBadge.textContent = "Invalid Input";
         dom.symmetryBadge.className = "status-indicator status-not-palindrome";
-        dom.digitsContainer.innerHTML = `<div class="digit-card mismatching" style="width:auto;padding:0 15px;">Invalid digit for base ${state.inputBase}</div>`;
-        dom.comparisonDetails.innerHTML = `Please enter valid characters for base <strong>${state.inputBase}</strong> (0-9${state.inputBase > 10 ? ", A-" + Algo.DIGITS_62[Math.min(state.inputBase - 1, 35)] : ""}${state.inputBase > 36 ? ", a-" + Algo.DIGITS_62[state.inputBase - 1] : ""}).`;
+        dom.digitsContainer.textContent = "";
+        const errCard = document.createElement("div");
+        errCard.className = "digit-card mismatching digit-card-msg";
+        errCard.textContent = `Invalid digit for base ${state.inputBase}`;
+        dom.digitsContainer.appendChild(errCard);
+
+        const baseHint =
+            `Please enter valid characters for base ${state.inputBase} (0-9` +
+            `${state.inputBase > 10 ? ", A-" + Algo.DIGITS_62[Math.min(state.inputBase - 1, 35)] : ""}` +
+            `${state.inputBase > 36 ? ", a-" + Algo.DIGITS_62[state.inputBase - 1] : ""}).`;
+        dom.comparisonDetails.textContent = baseHint;
         dom.archSvg.innerHTML = "";
         dom.matrixGrid.innerHTML = "";
         renderAlgorithmToolkit([]);
@@ -533,7 +578,7 @@ function updateNumberMode() {
     state.activeTokens = tokens;
     state.activeNormalizedStr = convertedValue;
 
-    renderVisualizer(tokens, `base <strong>${state.outputBase}</strong>`);
+    renderVisualizer(tokens, `base ${state.outputBase}`);
     renderMatrix(state.decimalValue);
     renderAlgorithmToolkit(tokens);
     renderNumberTheoryPanel(state.decimalValue);
@@ -541,6 +586,10 @@ function updateNumberMode() {
 }
 
 function updateTextMode() {
+    if (dom.textInput.value.length > LIMITS.MAX_TEXT_CHARS) {
+        dom.textInput.value = dom.textInput.value.slice(0, LIMITS.MAX_TEXT_CHARS);
+        showToast(`Text input capped at ${LIMITS.MAX_TEXT_CHARS.toLocaleString()} characters.`, "info");
+    }
     const raw = dom.textInput.value;
     const unit = dom.textUnitSelect.value;
     const tokens = Algo.normalizeTextTokens(raw, {
@@ -579,6 +628,7 @@ function renderCreativeSource() {
         dom.creativeTokenStrip.innerHTML = `<span class="empty-inline">Enter a valid number to generate Mandala & Synth notes.</span>`;
         dom.artSourceCaption.textContent = "Generating for: Invalid input";
         dom.audioSourceCaption.textContent = "Synthesizing for: Invalid input";
+        drawMandala();
         return;
     }
 
@@ -589,6 +639,7 @@ function renderCreativeSource() {
         dom.creativeTokenStrip.innerHTML = `<span class="empty-inline">Enter a number or phrase above.</span>`;
         dom.artSourceCaption.textContent = "Generating for: —";
         dom.audioSourceCaption.textContent = "Synthesizing for: —";
+        drawMandala();
         return;
     }
 
@@ -632,6 +683,8 @@ function renderCreativeSource() {
         more.textContent = `+${tokens.length - maxPills} more`;
         dom.creativeTokenStrip.appendChild(more);
     }
+
+    drawMandala();
 }
 
 // --- Random Palindrome Generator ---
@@ -681,7 +734,7 @@ function generateRandomPalindrome() {
 
 // --- Symmetry Arch Visualizer ---
 
-function renderVisualizer(tokens, contextLabelHtml, isWordMode = false) {
+function renderVisualizer(tokens, contextLabel, isWordMode = false) {
     dom.digitsContainer.innerHTML = "";
     dom.archSvg.innerHTML = "";
 
@@ -733,7 +786,7 @@ function renderVisualizer(tokens, contextLabelHtml, isWordMode = false) {
     const displayPreview = previewStr.length > 64 ? previewStr.slice(0, 64) + "…" : previewStr;
 
     if (isPal) {
-        dom.comparisonDetails.innerHTML = `<strong>${displayPreview}</strong> is perfectly symmetrical in ${contextLabelHtml} (${len} ${len === 1 ? "token" : "tokens"}).`;
+        dom.comparisonDetails.innerHTML = `<strong>${displayPreview}</strong> is perfectly symmetrical in <strong>${escapeHtml(contextLabel)}</strong> (${len} ${len === 1 ? "token" : "tokens"}).`;
     } else if (firstMismatch !== -1) {
         const tokA = escapeHtml(tokens[firstMismatch]);
         const tokB = escapeHtml(tokens[len - 1 - firstMismatch]);
@@ -791,10 +844,6 @@ function drawSymmetryArches(tokens) {
         dom.archSvg.appendChild(path);
     }
 }
-
-const styleSheet = document.createElement("style");
-styleSheet.textContent = `@keyframes drawArch { to { stroke-dashoffset: 0; } }`;
-document.head.appendChild(styleSheet);
 
 // --- Multi-Base Matrix ---
 
@@ -1006,19 +1055,26 @@ function renderNumberTheoryPanel(decimalVal) {
     }
 
     const prime = Algo.isPrimeBigInt(decimalVal);
-    dom.theoryPrimeStatus.textContent = prime ? "Prime" : (decimalVal < 2n ? "Neither (< 2)" : "Composite");
-    dom.theoryPrimeStatus.className = `prop-val ${prime ? "text-emerald" : ""}`;
+    if (prime === null) {
+        dom.theoryPrimeStatus.textContent = "Skipped (> 1024-bit)";
+        dom.theoryPrimeStatus.className = "prop-val";
+    } else {
+        dom.theoryPrimeStatus.textContent = prime ? "Prime" : (decimalVal < 2n ? "Neither (< 2)" : "Composite");
+        dom.theoryPrimeStatus.className = `prop-val ${prime ? "text-emerald" : ""}`;
+    }
 
     const outStr = Algo.formatBigInt(decimalVal, state.outputBase);
     const isPalTarget = Algo.isTokenPalindrome(Array.from(outStr));
 
     let palPrimeText = "No";
-    if (prime && isPalTarget) {
+    if (prime === null) {
+        palPrimeText = "Skipped (> 1024-bit)";
+    } else if (prime && isPalTarget) {
         palPrimeText = `Yes (Base ${state.outputBase} Palindromic Prime)`;
     } else if (prime) {
         const decStr = decimalVal.toString(10);
         const revDec = BigInt(decStr.split("").reverse().join(""));
-        if (revDec !== decimalVal && Algo.isPrimeBigInt(revDec)) {
+        if (revDec !== decimalVal && Algo.isPrimeBigInt(revDec) === true) {
             palPrimeText = `Emirp (Base 10 reverse ${revDec.toString()} is prime)`;
         }
     }
@@ -1043,8 +1099,10 @@ function renderNumberTheoryPanel(decimalVal) {
 }
 
 function runDualBaseSearch() {
-    const startVal = Algo.parseBigInt(dom.searchStart.value, 10, true);
-    const endVal = Algo.parseBigInt(dom.searchEnd.value, 10, true);
+    const startRaw = dom.searchStart.value.trim().slice(0, LIMITS.MAX_SEARCH_CHARS);
+    const endRaw = dom.searchEnd.value.trim().slice(0, LIMITS.MAX_SEARCH_CHARS);
+    const startVal = Algo.parseBigInt(startRaw, 10, true);
+    const endVal = Algo.parseBigInt(endRaw, 10, true);
     const baseA = clampBase(dom.searchBaseA.value, 10);
     const baseB = clampBase(dom.searchBaseB.value, 2);
     dom.searchBaseA.value = Math.min(36, baseA);
@@ -1057,7 +1115,7 @@ function runDualBaseSearch() {
         return;
     }
 
-    const { results, truncated, checked } = Algo.findMultiBasePalindromes({
+    const { results, truncated, checked, limitExceeded } = Algo.findMultiBasePalindromes({
         start: startVal,
         end: endVal,
         baseA: Math.min(36, baseA),
@@ -1065,6 +1123,12 @@ function runDualBaseSearch() {
         primesOnly,
         maxResults: 100
     });
+
+    if (limitExceeded) {
+        dom.searchResultsMeta.textContent = `Search bounds exceed ${LIMITS.MAX_SEARCH_CHARS} decimal digits.`;
+        dom.searchResultsList.innerHTML = "";
+        return;
+    }
 
     state.dualSearchResults = results;
     dom.exportSearchCsv.disabled = results.length === 0;
@@ -1149,23 +1213,124 @@ function loadBatchSample() {
     runBatchAnalysis();
 }
 
+function hasBinaryOrExecutableSignature(bytes) {
+    const startsWith = sig => sig.every((b, idx) => bytes[idx] === b);
+    const signatures = [
+        [0x4d, 0x5a], // PE / EXE / DLL / SCR (MZ)
+        [0x7f, 0x45, 0x4c, 0x46], // ELF binary
+        [0xfe, 0xed, 0xfa, 0xce], // Mach-O 32
+        [0xfe, 0xed, 0xfa, 0xcf], // Mach-O 64
+        [0xce, 0xfa, 0xed, 0xfe], // Mach-O rev 32
+        [0xcf, 0xfa, 0xed, 0xfe], // Mach-O rev 64
+        [0xca, 0xfe, 0xba, 0xbe], // Java class / Mach-O fat
+        [0x50, 0x4b, 0x03, 0x04], // ZIP / JAR / APK / DOCX / XLSM
+        [0x50, 0x4b, 0x05, 0x06], // ZIP empty
+        [0x50, 0x4b, 0x01, 0x02], // ZIP central
+        [0x25, 0x50, 0x44, 0x46, 0x2d], // PDF
+        [0x52, 0x61, 0x72, 0x21], // RAR
+        [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c], // 7z
+        [0x1f, 0x8b], // GZIP
+        [0x42, 0x5a, 0x68], // BZIP2
+        [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00], // XZ
+        [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1], // OLE2 Office (.doc/.xls)
+        [0x4c, 0x00, 0x00, 0x00, 0x01, 0x14, 0x02, 0x00], // Windows .lnk
+        [0x89, 0x50, 0x4e, 0x47], // PNG
+        [0xff, 0xd8, 0xff], // JPEG
+        [0x47, 0x49, 0x46, 0x38], // GIF
+        [0x23, 0x21], // Shebang script (#!)
+        [0xff, 0xfe], // UTF-16 LE BOM
+        [0xfe, 0xff], // UTF-16 BE BOM
+        [0x00, 0x00, 0xfe, 0xff] // UTF-32 BE BOM
+    ];
+    return signatures.some(sig => bytes.length >= sig.length && startsWith(sig));
+}
+
+function validateAndDecodeTextFile(file, buffer) {
+    const bytes = new Uint8Array(buffer);
+    if (bytes.length === 0) {
+        return { ok: false, error: "Blocked: Uploaded file is empty." };
+    }
+    if (hasBinaryOrExecutableSignature(bytes)) {
+        return { ok: false, error: "Blocked: Binary, archive, or executable file signature detected." };
+    }
+
+    for (let i = 0; i < bytes.length; i++) {
+        const b = bytes[i];
+        if (b === 0x00 || b === 0x7f || (b < 0x20 && b !== 0x09 && b !== 0x0a && b !== 0x0d)) {
+            return { ok: false, error: "Blocked: File contains binary or disallowed control bytes." };
+        }
+    }
+
+    let text;
+    try {
+        text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+        return { ok: false, error: "Blocked: File is not valid UTF-8 plain text." };
+    }
+
+    // Strip UTF-8 BOM, Trojan Source bidi overrides, and C1 control characters
+    text = text
+        .replace(/^\uFEFF/, "")
+        .replace(/[\u202A-\u202E\u2066-\u2069\u0080-\u009F]/g, "");
+
+    if (/<script[\s>]|<!doctype\s+html|<html[\s>]|<\?php|<iframe[\s>]|<object[\s>]|<embed[\s>]/i.test(text)) {
+        return { ok: false, error: "Blocked: Disguised HTML, PHP, or active script content detected." };
+    }
+
+    const rawLines = text.split(/\r?\n/);
+    if (rawLines.length > LIMITS.MAX_BATCH_LINES) {
+        text = rawLines.slice(0, LIMITS.MAX_BATCH_LINES).join("\n");
+        showToast(`Loaded first ${LIMITS.MAX_BATCH_LINES.toLocaleString()} lines (safety limit).`, "info");
+    }
+
+    return { ok: true, text };
+}
+
 function handleBatchFileUpload(event) {
     const file = event.target.files && event.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-        dom.batchTextarea.value = String(reader.result || "");
-        runBatchAnalysis();
-        showToast(`Loaded ${file.name}`, "info");
-    };
-    reader.readAsText(file);
     event.target.value = "";
+    if (!file) return;
+
+    const name = file.name || "";
+    if (!/\.(txt|csv)$/i.test(name) || DANGEROUS_DOUBLE_EXT_RE.test(name)) {
+        showToast("Blocked: Only plain .txt or .csv files are permitted.", "error");
+        return;
+    }
+    if (file.type && !ALLOWED_UPLOAD_MIMES.has(file.type.toLowerCase())) {
+        showToast(`Blocked: Unsupported file MIME type (${file.type}).`, "error");
+        return;
+    }
+    if (file.size === 0 || file.size > LIMITS.MAX_UPLOAD_BYTES) {
+        showToast("Blocked: File must be between 1 byte and 1 MB.", "error");
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onerror = () => {
+        showToast("Could not read the selected file.", "error");
+    };
+    reader.onload = () => {
+        const result = validateAndDecodeTextFile(file, reader.result);
+        if (!result.ok) {
+            showToast(result.error, "error");
+            return;
+        }
+        dom.batchTextarea.value = result.text;
+        runBatchAnalysis();
+        showToast(`Safely loaded ${name}`, "success");
+    };
+    reader.readAsArrayBuffer(file);
 }
 
 function runBatchAnalysis() {
     const raw = dom.batchTextarea.value || "";
     const mode = dom.batchMode.value;
-    const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const allLines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    let lines = allLines;
+    if (allLines.length > LIMITS.MAX_BATCH_LINES) {
+        lines = allLines.slice(0, LIMITS.MAX_BATCH_LINES);
+        showToast(`Batch analysis capped at ${LIMITS.MAX_BATCH_LINES.toLocaleString()} lines.`, "info");
+    }
 
     const results = [];
     let palCount = 0;
@@ -1176,7 +1341,8 @@ function runBatchAnalysis() {
         const inBaseVal = dom.batchInBase.value;
         const outBase = parseInt(dom.batchOutBase.value, 10) || 10;
 
-        lines.forEach((item, idx) => {
+        lines.forEach((rawItem, idx) => {
+            const item = rawItem.slice(0, LIMITS.MAX_BATCH_LINE_CHARS);
             let effectiveBase = inBaseVal === "auto" ? 10 : parseInt(inBaseVal, 10);
             const parsed = Algo.parseBigInt(item, effectiveBase, inBaseVal === "auto");
             if (parsed === null) {
@@ -1188,7 +1354,7 @@ function runBatchAnalysis() {
                     isPalindrome: false,
                     converted: "Invalid",
                     decimal: "",
-                    extra: `Invalid for base ${inBaseVal}`
+                    extra: `Invalid or >${LIMITS.MAX_NUMBER_CHARS} digits for base ${inBaseVal}`
                 });
                 return;
             }
@@ -1199,7 +1365,7 @@ function runBatchAnalysis() {
 
             const isPrime = Algo.isPrimeBigInt(parsed);
             const nextPal = Algo.formatBigInt(Algo.nextPalindromeBigInt(parsed, outBase), outBase);
-            const primeLabel = isPrime ? "Prime" : (parsed < 2n ? "< 2" : "Composite");
+            const primeLabel = isPrime === null ? "Large (>1024b)" : (isPrime ? "Prime" : (parsed < 2n ? "< 2" : "Composite"));
             const extra = `${primeLabel} • Next: ${nextPal}`;
 
             results.push({
@@ -1225,7 +1391,8 @@ function runBatchAnalysis() {
         };
         const joiner = unit === "word" ? " " : "";
 
-        lines.forEach((item, idx) => {
+        lines.forEach((rawItem, idx) => {
+            const item = rawItem.slice(0, LIMITS.MAX_BATCH_LINE_CHARS);
             const tokens = Algo.normalizeTextTokens(item, normOpts);
             if (tokens.length === 0) {
                 invCount++;
@@ -1277,8 +1444,9 @@ function runBatchAnalysis() {
 
 function renderBatchTable() {
     const isNum = dom.batchMode.value === "number";
+    const safeOutBase = clampBase(dom.batchOutBase.value, 10);
     dom.batchThead.innerHTML = isNum
-        ? `<tr><th>#</th><th>Input</th><th>Converted</th><th>Status</th><th>Theory (Base ${dom.batchOutBase.value})</th><th>Action</th></tr>`
+        ? `<tr><th>#</th><th>Input</th><th>Converted</th><th>Status</th><th>Theory (Base ${safeOutBase})</th><th>Action</th></tr>`
         : `<tr><th>#</th><th>Input</th><th>Normalized</th><th>Status</th><th>Analysis</th><th>Action</th></tr>`;
 
     const filtered = state.batchResults.filter(r => {
@@ -1293,7 +1461,8 @@ function renderBatchTable() {
         return;
     }
 
-    filtered.forEach(r => {
+    const displayRows = filtered.slice(0, LIMITS.MAX_TABLE_RENDER_ROWS);
+    displayRows.forEach(r => {
         const tr = document.createElement("tr");
         const statusCls = r.status === "palindrome" ? "badge-pal" : (r.status === "asymmetric" ? "badge-asym" : "badge-inv");
         const statusTxt = r.status === "palindrome" ? "Palindrome" : (r.status === "asymmetric" ? "Asymmetric" : "Invalid");
@@ -1328,6 +1497,16 @@ function renderBatchTable() {
 
         dom.batchTbody.appendChild(tr);
     });
+
+    if (filtered.length > LIMITS.MAX_TABLE_RENDER_ROWS) {
+        const noteTr = document.createElement("tr");
+        const noteTd = document.createElement("td");
+        noteTd.colSpan = 6;
+        noteTd.className = "empty-td";
+        noteTd.textContent = `Showing first ${LIMITS.MAX_TABLE_RENDER_ROWS} of ${filtered.length} rows. Export CSV or JSON for full results.`;
+        noteTr.appendChild(noteTd);
+        dom.batchTbody.appendChild(noteTr);
+    }
 }
 
 function exportBatchResults(format) {
@@ -1404,13 +1583,53 @@ function drawMandala() {
 }
 
 function startMandalaAnimation() {
+    const artPanel = document.getElementById("art");
+    let isArtNearViewport = true;
+
+    function shouldAnimate() {
+        if (document.visibilityState === "hidden") return false;
+        if (artPanel && artPanel.classList.contains("hidden")) return false;
+        if (!isArtNearViewport) return false;
+        return parseInt(dom.mandalaSpeed.value, 10) > 0;
+    }
+
+    function scheduleNextFrame() {
+        if (state.animationFrameId !== null || !shouldAnimate()) return;
+        state.animationFrameId = requestAnimationFrame(animate);
+    }
+
     function animate() {
+        state.animationFrameId = null;
+        if (!shouldAnimate()) return;
         const speed = parseInt(dom.mandalaSpeed.value, 10) / 10000;
         state.mandalaRotation += speed;
         drawMandala();
-        state.animationFrameId = requestAnimationFrame(animate);
+        scheduleNextFrame();
     }
-    animate();
+
+    if (artPanel && typeof IntersectionObserver === "function") {
+        const observer = new IntersectionObserver(
+            entries => {
+                isArtNearViewport = entries.some(entry => entry.isIntersecting);
+                if (isArtNearViewport) {
+                    drawMandala();
+                    scheduleNextFrame();
+                }
+            },
+            { rootMargin: "150px 0px" }
+        );
+        observer.observe(artPanel);
+    }
+
+    dom.mandalaSpeed.addEventListener("input", scheduleNextFrame);
+    document.addEventListener("visibilitychange", scheduleNextFrame);
+    dom.wsTabs.forEach(tab => tab.addEventListener("click", () => {
+        drawMandala();
+        scheduleNextFrame();
+    }));
+
+    drawMandala();
+    scheduleNextFrame();
 }
 
 function downloadMandala() {
@@ -1445,7 +1664,8 @@ function playAudioSymmetry() {
     let repeatCount = 0;
     const noteDuration = 0.42;
     const intervalMs = noteDuration * 1000;
-    const waveType = dom.synthWaveSelect.value;
+    const rawWave = dom.synthWaveSelect.value;
+    const waveType = ALLOWED_WAVE_TYPES.has(rawWave) ? rawWave : "triangle";
 
     const baseFreqs = [
         130.81, 146.83, 164.81, 196.0, 220.0,
@@ -1571,7 +1791,7 @@ function handleBitwiseOpChange() {
 }
 
 function parseBitwiseValue(str) {
-    str = str.trim().toLowerCase();
+    str = String(str || "").trim().slice(0, LIMITS.MAX_BITWISE_CHARS).toLowerCase();
     if (!str) return 0n;
     try {
         if (str.startsWith("0x") || str.startsWith("0b") || str.startsWith("0o")) {
@@ -1731,34 +1951,46 @@ function highlightBitColumn(colIndex, bitA, bitB, bitRes, op) {
     else if (op === "XOR") desc = "XOR outputs 1 if inputs A and B are different.";
     else if (op === "LSHIFT" || op === "RSHIFT") desc = "Shift moves bits. Empty slots fill with 0s.";
 
-    let html = `
-        <div class="tooltip-grid">
-            <div class="tooltip-header">Column ${colIndex + 1} State</div>
-            <div class="tooltip-row">
-                <span class="tooltip-label">Input A</span>
-                <span class="tooltip-value value-${inputA}">${inputA}</span>
-            </div>
-    `;
+    const grid = document.createElement("div");
+    grid.className = "tooltip-grid";
 
+    const header = document.createElement("div");
+    header.className = "tooltip-header";
+    header.textContent = `Column ${Number(colIndex) + 1} State`;
+    grid.appendChild(header);
+
+    const addRow = (labelText, val) => {
+        const row = document.createElement("div");
+        row.className = "tooltip-row";
+        const lbl = document.createElement("span");
+        lbl.className = "tooltip-label";
+        lbl.textContent = labelText;
+        const valSpan = document.createElement("span");
+        valSpan.className = `tooltip-value value-${val}`;
+        valSpan.textContent = String(val);
+        row.appendChild(lbl);
+        row.appendChild(valSpan);
+        grid.appendChild(row);
+    };
+
+    addRow("Input A", inputA);
     if (op !== "NOT") {
-        html += `
-            <div class="tooltip-row">
-                <span class="tooltip-label">Input B</span>
-                <span class="tooltip-value value-${inputB}">${inputB}</span>
-            </div>
-        `;
+        addRow("Input B", inputB);
     }
 
-    html += `
-            <div class="tooltip-row divider"></div>
-            <div class="tooltip-row">
-                <span class="tooltip-label">Output Q</span>
-                <span class="tooltip-value value-${output}">${output}</span>
-            </div>
-            <div class="tooltip-desc">${desc}</div>
-        </div>
-    `;
-    tooltip.innerHTML = html;
+    const divider = document.createElement("div");
+    divider.className = "tooltip-row divider";
+    grid.appendChild(divider);
+
+    addRow("Output Q", output);
+
+    const descEl = document.createElement("div");
+    descEl.className = "tooltip-desc";
+    descEl.textContent = desc;
+    grid.appendChild(descEl);
+
+    tooltip.textContent = "";
+    tooltip.appendChild(grid);
 }
 
 function resetBitColumnHighlight() {

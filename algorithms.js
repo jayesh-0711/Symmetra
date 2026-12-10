@@ -7,30 +7,35 @@
 
     const DIGITS_62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
     const MAX_DP_LEN = 350;
+    const MAX_NUMBER_DIGITS = 512;
+    const MAX_PRIME_BITS = 1024n;
+    const MAX_SEARCH_DIGITS = 64;
+    const MAX_SEARCH_MS = 1500;
 
     // --- Base Parsing & Formatting (Bases 2 to 62) ---
 
     function parseBigInt(str, base, autoPrefix = true) {
         if (typeof str !== "string") return null;
+        const safeBase = Math.max(2, Math.min(62, Math.trunc(Number(base)) || 10));
         let s = str.trim();
         if (!s) return 0n;
 
-        let effectiveBase = base;
+        let effectiveBase = safeBase;
         if (autoPrefix) {
             const lower = s.toLowerCase();
-            if (lower.startsWith("0x") && (base === 16 || base === 10)) {
+            if (lower.startsWith("0x") && (safeBase === 16 || safeBase === 10)) {
                 s = s.slice(2);
                 effectiveBase = 16;
-            } else if (lower.startsWith("0b") && (base === 2 || base === 10)) {
+            } else if (lower.startsWith("0b") && (safeBase === 2 || safeBase === 10)) {
                 s = s.slice(2);
                 effectiveBase = 2;
-            } else if (lower.startsWith("0o") && (base === 8 || base === 10)) {
+            } else if (lower.startsWith("0o") && (safeBase === 8 || safeBase === 10)) {
                 s = s.slice(2);
                 effectiveBase = 8;
             }
         }
 
-        if (!s) return null;
+        if (!s || s.length > MAX_NUMBER_DIGITS) return null;
         if (effectiveBase <= 36) {
             s = s.toUpperCase();
         }
@@ -408,6 +413,7 @@
 
     function isPrimeBigInt(n) {
         if (n < 2n) return false;
+        if (n >= (1n << MAX_PRIME_BITS)) return null;
         const smallPrimes = [2n, 3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n];
         for (const p of smallPrimes) {
             if (n === p) return true;
@@ -556,7 +562,11 @@
     }) {
         const results = [];
         if (end < start || start < 0n) return { results, truncated: false, checked: 0 };
+        if (start.toString(10).length > MAX_SEARCH_DIGITS || end.toString(10).length > MAX_SEARCH_DIGITS) {
+            return { results, truncated: true, checked: 0, limitExceeded: true };
+        }
 
+        const startedAt = Date.now();
         let curr = isPalindromeDigits(toDigitsBigInt(start, baseA))
             ? start
             : nextPalindromeBigInt(start, baseA);
@@ -566,14 +576,14 @@
 
         while (curr <= end) {
             checked++;
-            if (checked > maxIterations) {
+            if (checked > maxIterations || (checked % 512 === 0 && Date.now() - startedAt > MAX_SEARCH_MS)) {
                 truncated = true;
                 break;
             }
             const digitsB = toDigitsBigInt(curr, baseB);
             if (isPalindromeDigits(digitsB)) {
                 const prime = primesOnly ? isPrimeBigInt(curr) : null;
-                if (!primesOnly || prime) {
+                if (!primesOnly || prime === true) {
                     results.push({
                         decimal: curr,
                         strA: formatBigInt(curr, baseA),
@@ -592,10 +602,13 @@
         return { results, truncated, checked };
     }
 
-    // CSV safe quoting
+    // CSV safe quoting (RFC 4180 + CWE-1236 formula injection mitigation)
     function toCSV(headers, rows) {
         const esc = v => {
-            const s = v === null || v === undefined ? "" : String(v);
+            let s = v === null || v === undefined ? "" : String(v);
+            if (/^[\t\r]/.test(s) || (/^[=+\-@]/.test(s) && !/^-\d+(\.\d+)?$/.test(s))) {
+                s = "'" + s;
+            }
             if (/[",\r\n]/.test(s)) {
                 return `"${s.replace(/"/g, '""')}"`;
             }
@@ -611,6 +624,8 @@
     global.SymmetraAlgo = {
         DIGITS_62,
         MAX_DP_LEN,
+        MAX_NUMBER_DIGITS,
+        MAX_SEARCH_DIGITS,
         parseBigInt,
         formatBigInt,
         bigIntToBase64,
