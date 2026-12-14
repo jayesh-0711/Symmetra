@@ -1,12 +1,11 @@
 /**
- * Symmetra - Core Algorithms, Unicode Text Normalization & Number-Theory Helpers
+ * Symmetra - Base-Conversion, Unicode Text Normalization & Number-Theory Helpers
  * Exposed under window.SymmetraAlgo
  */
 (function (global) {
     "use strict";
 
     const DIGITS_62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-    const MAX_DP_LEN = 350;
     const MAX_NUMBER_DIGITS = 512;
     const MAX_PRIME_BITS = 1024n;
     const MAX_SEARCH_DIGITS = 64;
@@ -137,7 +136,7 @@
         return graphemes;
     }
 
-    // --- Token-Based Palindrome Algorithms ---
+    // --- Token-Based Palindrome Checks ---
 
     function isTokenPalindrome(tokens) {
         const n = tokens.length;
@@ -159,242 +158,6 @@
             }
         }
         return { mismatches, firstMismatch };
-    }
-
-    // Manacher's Algorithm in O(n) over arbitrary token array
-    function longestPalindromicSubstring(tokens) {
-        const n = tokens.length;
-        if (n === 0) return { start: 0, end: -1, length: 0, tokens: [] };
-        if (n === 1) return { start: 0, end: 0, length: 1, tokens: [tokens[0]] };
-
-        const SENTINEL = Symbol("sep");
-        const t = [SENTINEL];
-        for (let i = 0; i < n; i++) {
-            t.push(tokens[i], SENTINEL);
-        }
-
-        const m = t.length;
-        const p = new Int32Array(m);
-        let center = 0;
-        let right = 0;
-        let bestLen = 1;
-        let bestCenter = 1;
-
-        for (let i = 0; i < m; i++) {
-            const mirror = 2 * center - i;
-            if (i < right) {
-                p[i] = Math.min(right - i, p[mirror]);
-            }
-            while (
-                i + 1 + p[i] < m &&
-                i - 1 - p[i] >= 0 &&
-                t[i + 1 + p[i]] === t[i - 1 - p[i]]
-            ) {
-                p[i]++;
-            }
-            if (i + p[i] > right) {
-                center = i;
-                right = i + p[i];
-            }
-            if (p[i] > bestLen) {
-                bestLen = p[i];
-                bestCenter = i;
-            }
-        }
-
-        const start = Math.floor((bestCenter - bestLen) / 2);
-        const end = start + bestLen - 1;
-        return {
-            start,
-            end,
-            length: bestLen,
-            tokens: tokens.slice(start, end + 1)
-        };
-    }
-
-    // DP for Minimum Insertions + Longest Palindromic Subsequence + Constructed Palindrome
-    function analyzeInsertionsAndLPSq(tokens) {
-        const n = tokens.length;
-        if (n === 0) {
-            return {
-                capped: false,
-                minInsertions: 0,
-                lpsqLength: 0,
-                lpsqTokens: [],
-                constructedTokens: [],
-                insertedMask: []
-            };
-        }
-        if (n > MAX_DP_LEN) {
-            return {
-                capped: true,
-                maxLen: MAX_DP_LEN,
-                minInsertions: null,
-                lpsqLength: null,
-                lpsqTokens: [],
-                constructedTokens: [],
-                insertedMask: []
-            };
-        }
-
-        // dp[i * n + j] = min insertions to make tokens[i..j] a palindrome
-        const dp = new Int32Array(n * n);
-        for (let len = 2; len <= n; len++) {
-            for (let i = 0; i <= n - len; i++) {
-                const j = i + len - 1;
-                if (tokens[i] === tokens[j]) {
-                    dp[i * n + j] = i + 1 <= j - 1 ? dp[(i + 1) * n + (j - 1)] : 0;
-                } else {
-                    const dropLeft = dp[(i + 1) * n + j];
-                    const dropRight = dp[i * n + (j - 1)];
-                    dp[i * n + j] = 1 + Math.min(dropLeft, dropRight);
-                }
-            }
-        }
-
-        const minInsertions = dp[0 * n + (n - 1)];
-        const lpsqLength = n - minInsertions;
-
-        // Reconstruct both LPSq and Minimal-Insertion Palindrome
-        const leftPart = [];
-        const rightPart = [];
-        const lpsqLeft = [];
-        const lpsqRight = [];
-        let centerToken = null;
-        let centerLpsq = null;
-
-        let i = 0;
-        let j = n - 1;
-        while (i <= j) {
-            if (i === j) {
-                centerToken = { token: tokens[i], inserted: false };
-                centerLpsq = tokens[i];
-                break;
-            }
-            if (tokens[i] === tokens[j]) {
-                leftPart.push({ token: tokens[i], inserted: false });
-                rightPart.push({ token: tokens[j], inserted: false });
-                lpsqLeft.push(tokens[i]);
-                lpsqRight.push(tokens[j]);
-                i++;
-                j--;
-            } else if (dp[(i + 1) * n + j] <= dp[i * n + (j - 1)]) {
-                leftPart.push({ token: tokens[i], inserted: false });
-                rightPart.push({ token: tokens[i], inserted: true });
-                i++;
-            } else {
-                leftPart.push({ token: tokens[j], inserted: true });
-                rightPart.push({ token: tokens[j], inserted: false });
-                j--;
-            }
-        }
-
-        const combined = [...leftPart];
-        if (centerToken) combined.push(centerToken);
-        for (let k = rightPart.length - 1; k >= 0; k--) {
-            combined.push(rightPart[k]);
-        }
-
-        const lpsqTokens = [...lpsqLeft];
-        if (centerLpsq !== null) lpsqTokens.push(centerLpsq);
-        for (let k = lpsqRight.length - 1; k >= 0; k--) {
-            lpsqTokens.push(lpsqRight[k]);
-        }
-
-        return {
-            capped: false,
-            minInsertions,
-            lpsqLength,
-            lpsqTokens,
-            constructedTokens: combined.map(x => x.token),
-            insertedMask: combined.map(x => x.inserted)
-        };
-    }
-
-    // Minimum Palindrome Partitioning (DP)
-    function minPalindromePartition(tokens) {
-        const n = tokens.length;
-        if (n === 0) return { capped: false, minCuts: 0, partitions: [] };
-        if (n > MAX_DP_LEN) return { capped: true, maxLen: MAX_DP_LEN, minCuts: null, partitions: [] };
-
-        const isPal = new Uint8Array(n * n);
-        const cuts = new Int32Array(n);
-        const prev = new Int32Array(n);
-
-        for (let i = 0; i < n; i++) {
-            let minCut = i;
-            let bestStart = 0;
-            for (let j = 0; j <= i; j++) {
-                if (tokens[j] === tokens[i] && (i - j <= 2 || isPal[(j + 1) * n + (i - 1)])) {
-                    isPal[j * n + i] = 1;
-                    if (j === 0) {
-                        minCut = 0;
-                        bestStart = 0;
-                    } else if (cuts[j - 1] + 1 < minCut) {
-                        minCut = cuts[j - 1] + 1;
-                        bestStart = j;
-                    }
-                }
-            }
-            cuts[i] = minCut;
-            prev[i] = bestStart;
-        }
-
-        const partitions = [];
-        let end = n - 1;
-        while (end >= 0) {
-            const start = prev[end];
-            partitions.push(tokens.slice(start, end + 1));
-            end = start - 1;
-        }
-        partitions.reverse();
-
-        return {
-            capped: false,
-            minCuts: cuts[n - 1],
-            partitions
-        };
-    }
-
-    // KMP helper to find longest prefix of arrA that is a suffix of arrB
-    function longestPalindromicSuffixLength(tokens) {
-        const n = tokens.length;
-        if (n <= 1) return n;
-        const rev = tokens.slice().reverse();
-        const SEP = Symbol("kmp");
-        const combined = [...rev, SEP, ...tokens];
-        const lps = new Int32Array(combined.length);
-        for (let i = 1; i < combined.length; i++) {
-            let j = lps[i - 1];
-            while (j > 0 && combined[i] !== combined[j]) {
-                j = lps[j - 1];
-            }
-            if (combined[i] === combined[j]) {
-                j++;
-            }
-            lps[i] = j;
-        }
-        return lps[combined.length - 1];
-    }
-
-    function palindromeCompletion(tokens) {
-        const n = tokens.length;
-        if (n === 0) {
-            return { appendTokens: [], prependTokens: [], appendResult: [], prependResult: [] };
-        }
-        const suffixPalLen = longestPalindromicSuffixLength(tokens);
-        const appendTokens = tokens.slice(0, n - suffixPalLen).reverse();
-
-        const revTokens = tokens.slice().reverse();
-        const prefixPalLen = longestPalindromicSuffixLength(revTokens);
-        const prependTokens = tokens.slice(prefixPalLen).reverse();
-
-        return {
-            appendTokens,
-            prependTokens,
-            appendResult: [...tokens, ...appendTokens],
-            prependResult: [...prependTokens, ...tokens]
-        };
     }
 
     // --- Number Theory & Multi-Base Palindrome Search (BigInt) ---
@@ -623,7 +386,6 @@
 
     global.SymmetraAlgo = {
         DIGITS_62,
-        MAX_DP_LEN,
         MAX_NUMBER_DIGITS,
         MAX_SEARCH_DIGITS,
         parseBigInt,
@@ -634,10 +396,6 @@
         normalizeTextTokens,
         isTokenPalindrome,
         countMismatches,
-        longestPalindromicSubstring,
-        analyzeInsertionsAndLPSq,
-        minPalindromePartition,
-        palindromeCompletion,
         isPrimeBigInt,
         nextPalindromeBigInt,
         prevPalindromeBigInt,

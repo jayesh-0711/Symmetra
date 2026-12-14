@@ -1,5 +1,5 @@
 /**
- * Symmetra - Interactive Palindrome, Algorithmic & Number-Base Workbench
+ * Symmetra - Interactive Palindrome & Number-Base Workbench
  * Depends on window.SymmetraAlgo (algorithms.js)
  */
 
@@ -10,40 +10,28 @@ const LIMITS = Object.freeze({
     MAX_NUMBER_CHARS: Algo.MAX_NUMBER_DIGITS || 512,
     MAX_TEXT_CHARS: 20000,
     MAX_SEARCH_CHARS: Algo.MAX_SEARCH_DIGITS || 64,
-    MAX_BITWISE_CHARS: 256,
-    MAX_UPLOAD_BYTES: 1024 * 1024, // 1 MB
-    MAX_BATCH_LINES: 5000,
-    MAX_BATCH_LINE_CHARS: 2000,
-    MAX_TABLE_RENDER_ROWS: 500
+    MAX_BITWISE_CHARS: 256
 });
 
-const ALLOWED_UPLOAD_MIMES = new Set([
-    "text/plain",
-    "text/csv",
-    "application/csv",
-    "application/vnd.ms-excel",
-    "text/comma-separated-values"
-]);
-
-const DANGEROUS_DOUBLE_EXT_RE = /\.(exe|dll|bat|cmd|com|scr|msi|msp|vbs|vbe|js|jse|wsf|wsh|ps1|psm1|sh|bash|zsh|py|rb|pl|php|asp|aspx|jsp|html|htm|svg|xml|xhtml|hta|jar|apk|elf|so|dylib|bin|sys|drv|lnk|pif|reg|docm|xlsm|pptm)\.(txt|csv)$/i;
 const ALLOWED_WAVE_TYPES = new Set(["sine", "triangle", "sawtooth", "square"]);
 
 // Application State
 const state = {
     mode: "number", // "number" | "text"
-    workspace: "home", // "home" | "all" | "numbers" | "text" | "batch" | "bitwise" | "creative"
+    workspace: "home", // "home" | "all" | "numbers" | "bitwise" | "creative"
     inputValue: "12B21",
     inputBase: 16,
     outputBase: 10,
     decimalValue: 76577n,
     isValidNumber: true,
+    visualizerNumberSource: "target", // "input" | "target"
+    visualizerBase: 10,
+    targetStr: "76577",
+    targetTokens: ["7", "6", "5", "7", "7"],
     activeTokens: [], // Array of token strings currently visualized & analyzed
     activeNormalizedStr: "",
-    lastCompletion: null,
-    // Search & Batch results
+    // Search results
     dualSearchResults: [],
-    batchResults: [],
-    batchFilter: "all",
     // Audio & Mandala
     creativeNumberSource: "input", // "input" | "target" (used in Creative Studio number mode)
     isPlayMode: false,
@@ -71,6 +59,10 @@ const dom = {
     outputBaseSelect: document.getElementById("output-base"),
     outputCustomBase: document.getElementById("output-custom-base"),
     swapBasesBtn: document.getElementById("swap-bases-btn"),
+    configTargetLabel: document.getElementById("config-target-label"),
+    configTargetValue: document.getElementById("config-target-value"),
+    configTargetBadge: document.getElementById("config-target-badge"),
+    configCopyTargetBtn: document.getElementById("config-copy-target-btn"),
     quickTags: document.querySelectorAll("#number-mode-controls .tag"),
     textInput: document.getElementById("text-input"),
     optIgnoreCase: document.getElementById("opt-ignore-case"),
@@ -79,30 +71,15 @@ const dom = {
     textUnitSelect: document.getElementById("text-unit-select"),
     textTags: document.querySelectorAll("#text-mode-controls .text-tag"),
     // Visualizer & Matrix
+    visualizerSourceSwitch: document.getElementById("visualizer-source-switch"),
+    visSourceInputBtn: document.getElementById("vis-source-input-btn"),
+    visSourceTargetBtn: document.getElementById("vis-source-target-btn"),
     symmetryBadge: document.getElementById("symmetry-badge"),
     copyNormalizedBtn: document.getElementById("copy-normalized-btn"),
     archSvg: document.getElementById("arch-svg"),
     digitsContainer: document.getElementById("digits-container"),
     comparisonDetails: document.getElementById("comparison-details"),
     matrixGrid: document.getElementById("matrix-grid"),
-    // Algorithm Toolkit
-    algoTokenCount: document.getElementById("algo-token-count"),
-    algoLpsMetric: document.getElementById("algo-lps-metric"),
-    algoLpsVal: document.getElementById("algo-lps-val"),
-    algoLpsSub: document.getElementById("algo-lps-sub"),
-    algoLpsqMetric: document.getElementById("algo-lpsq-metric"),
-    algoLpsqVal: document.getElementById("algo-lpsq-val"),
-    algoLpsqSub: document.getElementById("algo-lpsq-sub"),
-    algoEditsMetric: document.getElementById("algo-edits-metric"),
-    algoEditsVal: document.getElementById("algo-edits-val"),
-    algoEditsSub: document.getElementById("algo-edits-sub"),
-    algoPartMetric: document.getElementById("algo-part-metric"),
-    algoPartVal: document.getElementById("algo-part-val"),
-    algoPartSub: document.getElementById("algo-part-sub"),
-    algoCompAppend: document.getElementById("algo-comp-append"),
-    algoCompPrepend: document.getElementById("algo-comp-prepend"),
-    applyCompletionBtn: document.getElementById("apply-completion-btn"),
-    copyCompletionBtn: document.getElementById("copy-completion-btn"),
     // Number Theory & Dual Search
     theoryBaseMeta: document.getElementById("theory-base-meta"),
     theoryPrimeStatus: document.getElementById("theory-prime-status"),
@@ -137,7 +114,14 @@ const dom = {
     creativeSwapBasesBtn: document.getElementById("creative-swap-bases-btn"),
     creativeSourceInputBtn: document.getElementById("creative-source-input-btn"),
     creativeSourceTargetBtn: document.getElementById("creative-source-target-btn"),
+    creativePatternSource: document.getElementById("creative-pattern-source"),
+    creativeTargetResultBox: document.getElementById("creative-target-result-box"),
+    creativeTargetLabel: document.getElementById("creative-target-label"),
+    creativeTargetValue: document.getElementById("creative-target-value"),
+    creativeTargetBadge: document.getElementById("creative-target-badge"),
+    creativeCopyTargetBtn: document.getElementById("creative-copy-target-btn"),
     creativeConversionInfo: document.getElementById("creative-conversion-info"),
+    creativeTokensMeta: document.getElementById("creative-tokens-meta"),
     creativeTokenStrip: document.getElementById("creative-token-strip"),
     artSourceCaption: document.getElementById("art-source-caption"),
     audioSourceCaption: document.getElementById("audio-source-caption"),
@@ -147,24 +131,7 @@ const dom = {
     playAudioBtn: document.getElementById("play-btn"),
     stopAudioBtn: document.getElementById("stop-btn"),
     synthWaveSelect: document.getElementById("synth-wave"),
-    audioVisualizerBar: document.getElementById("audio-visualizer-bar"),
-    // Batch
-    batchMode: document.getElementById("batch-mode"),
-    batchInBase: document.getElementById("batch-in-base"),
-    batchOutBase: document.getElementById("batch-out-base"),
-    batchTextarea: document.getElementById("batch-textarea"),
-    batchFileInput: document.getElementById("batch-file-input"),
-    batchSampleBtn: document.getElementById("batch-sample-btn"),
-    batchRunBtn: document.getElementById("batch-run-btn"),
-    batchExportCsv: document.getElementById("batch-export-csv"),
-    batchExportJson: document.getElementById("batch-export-json"),
-    batchFilters: document.querySelectorAll(".filter-chip"),
-    batchThead: document.getElementById("batch-thead"),
-    batchTbody: document.getElementById("batch-tbody"),
-    bsTotal: document.getElementById("bs-total"),
-    bsPal: document.getElementById("bs-pal"),
-    bsAsym: document.getElementById("bs-asym"),
-    bsInv: document.getElementById("bs-inv")
+    audioVisualizerBar: document.getElementById("audio-visualizer-bar")
 };
 
 // --- Utilities ---
@@ -270,6 +237,10 @@ window.addEventListener("DOMContentLoaded", () => {
     loadStateFromUrl();
     applyWorkspaceVisibility();
     updateApp();
+    if (state.mode === "text") {
+        renderMatrix(state.decimalValue);
+        renderNumberTheoryPanel(state.decimalValue);
+    }
     startMandalaAnimation();
     initBitwiseLab();
     runDualBaseSearch();
@@ -374,14 +345,21 @@ function bindEvents() {
         if (!state.activeNormalizedStr) return;
         copyToClipboard(state.activeNormalizedStr, "Copied active sequence!");
     });
-
-    // Algorithm Completion Actions
-    dom.applyCompletionBtn.addEventListener("click", applyCompletionSuffix);
-    dom.copyCompletionBtn.addEventListener("click", () => {
-        if (!state.lastCompletion) return;
-        const sep = state.mode === "text" && dom.textUnitSelect.value === "word" ? " " : "";
-        copyToClipboard(state.lastCompletion.appendResult.join(sep), "Copied completed palindrome!");
+    dom.visSourceInputBtn.addEventListener("click", () => {
+        state.visualizerNumberSource = "input";
+        updateApp();
     });
+    dom.visSourceTargetBtn.addEventListener("click", () => {
+        state.visualizerNumberSource = "target";
+        updateApp();
+    });
+
+    const copyTargetResult = () => {
+        if (!state.isValidNumber || !state.targetStr) return;
+        copyToClipboard(state.targetStr, `Copied Target Base ${state.outputBase} result!`);
+    };
+    dom.configCopyTargetBtn.addEventListener("click", copyTargetResult);
+    dom.creativeCopyTargetBtn.addEventListener("click", copyTargetResult);
 
     // Number Theory Actions
     dom.loadPrevPalBtn.addEventListener("click", () => {
@@ -413,7 +391,7 @@ function bindEvents() {
         updateApp();
     });
     dom.creativeEditFullBtn.addEventListener("click", () => {
-        const targetWs = state.mode === "text" ? "text" : "numbers";
+        const targetWs = state.mode === "text" ? "all" : "numbers";
         switchWorkspace(targetWs);
     });
     dom.creativeInputBaseSelect.addEventListener("change", () => {
@@ -448,21 +426,6 @@ function bindEvents() {
         renderCreativeSource();
     });
 
-    // Batch Analyzer
-    dom.batchMode.addEventListener("change", updateBatchModeUI);
-    dom.batchRunBtn.addEventListener("click", runBatchAnalysis);
-    dom.batchSampleBtn.addEventListener("click", loadBatchSample);
-    dom.batchFileInput.addEventListener("change", handleBatchFileUpload);
-    dom.batchExportCsv.addEventListener("click", () => exportBatchResults("csv"));
-    dom.batchExportJson.addEventListener("click", () => exportBatchResults("json"));
-    dom.batchFilters.forEach(btn => {
-        btn.addEventListener("click", () => {
-            state.batchFilter = btn.dataset.filter;
-            dom.batchFilters.forEach(b => b.classList.toggle("active", b === btn));
-            renderBatchTable();
-        });
-    });
-
     // Resize Arches & Font-ready redraw
     window.addEventListener("resize", () => {
         drawSymmetryArches(state.activeTokens);
@@ -477,13 +440,11 @@ function bindEvents() {
 // --- Workspace & Mode Management ---
 
 function switchWorkspace(ws) {
-    const valid = ["home", "all", "numbers", "text", "batch", "bitwise", "creative"];
+    const valid = ["home", "all", "numbers", "bitwise", "creative"];
     const target = valid.includes(ws) ? ws : "home";
     state.workspace = target;
     dom.wsTabs.forEach(t => t.classList.toggle("active", t.dataset.ws === target));
-    if (target === "text" && state.mode !== "text") {
-        setMode("text", false);
-    } else if (target === "numbers" && state.mode !== "number") {
+    if (target === "numbers" && state.mode !== "number") {
         setMode("number", false);
     }
     applyWorkspaceVisibility();
@@ -498,6 +459,9 @@ function setMode(mode, refresh = true) {
     dom.creativeModeText.classList.toggle("active", state.mode === "text");
     dom.numberModeControls.classList.toggle("hidden", state.mode !== "number");
     dom.textModeControls.classList.toggle("hidden", state.mode !== "text");
+    if (dom.visualizerSourceSwitch) {
+        dom.visualizerSourceSwitch.classList.toggle("hidden", state.mode !== "number");
+    }
     applyWorkspaceVisibility();
     if (refresh) updateApp();
 }
@@ -507,14 +471,7 @@ function applyWorkspaceVisibility() {
     document.body.dataset.activeWs = ws;
     dom.panels.forEach(panel => {
         const list = (panel.dataset.workspaces || "all").split(" ");
-        let show = list.includes(ws);
-
-        // In "all" view, hide number-only panels when in Text mode so the view stays clean
-        if (ws === "all" && state.mode === "text") {
-            if (["conversions", "number-theory"].includes(panel.id)) {
-                show = false;
-            }
-        }
+        const show = list.includes(ws);
         panel.classList.toggle("hidden", !show);
     });
 
@@ -572,7 +529,7 @@ function loadStateFromUrl() {
         }
     } else {
         const ws = params.get("ws");
-        if (ws && ["home", "all", "numbers", "text", "batch", "bitwise", "creative"].includes(ws)) {
+        if (ws && ["home", "all", "numbers", "bitwise", "creative"].includes(ws)) {
             state.workspace = ws;
             dom.wsTabs.forEach(t => t.classList.toggle("active", t.dataset.ws === ws));
         } else if (params.has("val") || params.has("mode") || params.has("inBase") || params.has("outBase")) {
@@ -591,6 +548,10 @@ function loadStateFromUrl() {
     }
     if (params.has("outBase")) {
         setBaseSelectors(dom.outputBaseSelect, dom.outputCustomBase, clampBase(params.get("outBase"), 10));
+    }
+    const visSrc = params.get("visSrc");
+    if (visSrc === "input" || visSrc === "target") {
+        state.visualizerNumberSource = visSrc;
     }
 
     if (params.has("val")) {
@@ -619,6 +580,7 @@ function shareCurrentState() {
         url.searchParams.set("val", dom.numInput.value);
         url.searchParams.set("inBase", String(state.inputBase));
         url.searchParams.set("outBase", String(state.outputBase));
+        url.searchParams.set("visSrc", state.visualizerNumberSource);
     } else {
         url.searchParams.set("val", dom.textInput.value);
         url.searchParams.set("ic", dom.optIgnoreCase.checked ? "1" : "0");
@@ -639,6 +601,45 @@ function updateApp() {
     }
 }
 
+function renderTargetBaseReadouts(isValid) {
+    const labelText = `Target Base Result (Base ${state.outputBase})`;
+    const isPal = isValid && Algo.isTokenPalindrome(state.targetTokens);
+    const targets = [
+        {
+            label: dom.configTargetLabel,
+            value: dom.configTargetValue,
+            badge: dom.configTargetBadge,
+            copyBtn: dom.configCopyTargetBtn
+        },
+        {
+            label: dom.creativeTargetLabel,
+            value: dom.creativeTargetValue,
+            badge: dom.creativeTargetBadge,
+            copyBtn: dom.creativeCopyTargetBtn
+        }
+    ];
+
+    targets.forEach(t => {
+        if (!t.label || !t.value || !t.badge || !t.copyBtn) return;
+        t.label.textContent = labelText;
+        if (!isValid) {
+            t.value.textContent = `Invalid input for Base ${state.inputBase}`;
+            t.value.title = "";
+            t.value.classList.add("is-invalid");
+            t.badge.textContent = "Invalid";
+            t.badge.className = "mini-badge badge-inv";
+            t.copyBtn.disabled = true;
+        } else {
+            t.value.textContent = state.targetStr;
+            t.value.title = state.targetStr;
+            t.value.classList.remove("is-invalid");
+            t.badge.textContent = isPal ? "Palindrome" : "Asymmetric";
+            t.badge.className = `mini-badge ${isPal ? "badge-pal" : "badge-asym"}`;
+            t.copyBtn.disabled = false;
+        }
+    });
+}
+
 function updateNumberMode() {
     if (dom.numInput.value.length > LIMITS.MAX_NUMBER_CHARS + 2) {
         dom.numInput.value = dom.numInput.value.slice(0, LIMITS.MAX_NUMBER_CHARS + 2);
@@ -648,12 +649,27 @@ function updateNumberMode() {
     state.inputBase = getEffectiveBase(dom.inputBaseSelect, dom.inputCustomBase);
     state.outputBase = getEffectiveBase(dom.outputBaseSelect, dom.outputCustomBase);
 
+    const useInput = state.visualizerNumberSource === "input";
     const parsed = Algo.parseBigInt(state.inputValue, state.inputBase, true);
+
+    if (dom.visualizerSourceSwitch) {
+        dom.visualizerSourceSwitch.classList.remove("hidden");
+    }
 
     if (parsed === null) {
         state.isValidNumber = false;
+        state.targetStr = "";
+        state.targetTokens = [];
         state.activeTokens = [];
         state.activeNormalizedStr = "";
+        state.visualizerBase = state.inputBase;
+
+        dom.visSourceInputBtn.textContent = `Input Base (${state.inputBase})`;
+        dom.visSourceTargetBtn.textContent = `Target Base (${state.outputBase})`;
+        dom.visSourceInputBtn.classList.toggle("active", useInput);
+        dom.visSourceTargetBtn.classList.toggle("active", !useInput);
+
+        renderTargetBaseReadouts(false);
 
         dom.symmetryBadge.textContent = "Invalid Input";
         dom.symmetryBadge.className = "status-indicator status-not-palindrome";
@@ -670,7 +686,6 @@ function updateNumberMode() {
         dom.comparisonDetails.textContent = baseHint;
         dom.archSvg.innerHTML = "";
         dom.matrixGrid.innerHTML = "";
-        renderAlgorithmToolkit([]);
         renderNumberTheoryPanel(null);
         renderCreativeSource();
         return;
@@ -678,15 +693,30 @@ function updateNumberMode() {
 
     state.isValidNumber = true;
     state.decimalValue = parsed;
+    const entered = getEnteredNumberSequence();
     const convertedValue = Algo.formatBigInt(state.decimalValue, state.outputBase);
-    const tokens = Array.from(convertedValue);
+    const targetTokens = Array.from(convertedValue);
 
-    state.activeTokens = tokens;
-    state.activeNormalizedStr = convertedValue;
+    state.targetStr = convertedValue;
+    state.targetTokens = targetTokens;
+    renderTargetBaseReadouts(true);
 
-    renderVisualizer(tokens, `base ${state.outputBase}`);
+    dom.visSourceInputBtn.textContent = `Input Base (${entered.base})`;
+    dom.visSourceTargetBtn.textContent = `Target Base (${state.outputBase})`;
+    dom.visSourceInputBtn.classList.toggle("active", useInput);
+    dom.visSourceTargetBtn.classList.toggle("active", !useInput);
+
+    const visTokens = useInput ? entered.tokens : targetTokens;
+    const visStr = useInput ? entered.str : convertedValue;
+    const visBase = useInput ? entered.base : state.outputBase;
+    const visLabel = useInput ? `input base ${entered.base}` : `target base ${state.outputBase}`;
+
+    state.activeTokens = visTokens;
+    state.activeNormalizedStr = visStr;
+    state.visualizerBase = visBase;
+
+    renderVisualizer(visTokens, visLabel);
     renderMatrix(state.decimalValue);
-    renderAlgorithmToolkit(tokens);
     renderNumberTheoryPanel(state.decimalValue);
     renderCreativeSource();
 }
@@ -709,7 +739,6 @@ function updateTextMode() {
     state.activeNormalizedStr = unit === "word" ? tokens.join(" ") : tokens.join("");
 
     renderVisualizer(tokens, unit === "word" ? "word mode" : "character mode", unit === "word");
-    renderAlgorithmToolkit(tokens);
     renderCreativeSource();
 }
 
@@ -748,13 +777,13 @@ function getCreativeSequence() {
     if (!state.isValidNumber) {
         return { tokens: [], str: "", base: state.inputBase, sourceKind: "invalid" };
     }
-    if (state.workspace === "creative" && state.creativeNumberSource === "input") {
+    if ((state.workspace === "creative" || state.workspace === "all") && state.creativeNumberSource === "input") {
         const entered = getEnteredNumberSequence();
         return { ...entered, sourceKind: "input" };
     }
     return {
-        tokens: state.activeTokens,
-        str: state.activeNormalizedStr,
+        tokens: state.targetTokens,
+        str: state.targetStr,
         base: state.outputBase,
         sourceKind: "target"
     };
@@ -768,6 +797,8 @@ function renderCreativeSource() {
     dom.creativeModeNumber.classList.toggle("active", isNumber);
     dom.creativeModeText.classList.toggle("active", !isNumber);
     dom.creativeBaseControls.classList.toggle("hidden", !isNumber);
+    if (dom.creativePatternSource) dom.creativePatternSource.classList.toggle("hidden", !isNumber);
+    if (dom.creativeTargetResultBox) dom.creativeTargetResultBox.classList.toggle("hidden", !isNumber);
     dom.creativeSourceInputBtn.classList.toggle("active", state.creativeNumberSource === "input");
     dom.creativeSourceTargetBtn.classList.toggle("active", state.creativeNumberSource === "target");
 
@@ -796,6 +827,7 @@ function renderCreativeSource() {
         dom.creativeSymmetryBadge.textContent = "Invalid Input";
         dom.creativeSymmetryBadge.className = "status-indicator status-not-palindrome";
         dom.creativeConversionInfo.textContent = `Invalid digit for Base ${state.inputBase}.`;
+        if (dom.creativeTokensMeta) dom.creativeTokensMeta.textContent = "0 tokens";
         dom.creativeTokenStrip.innerHTML = `<span class="empty-inline">Enter a valid number to generate Mandala & Synth notes.</span>`;
         dom.artSourceCaption.textContent = "Generating for: Invalid input";
         dom.audioSourceCaption.textContent = "Synthesizing for: Invalid input";
@@ -807,6 +839,7 @@ function renderCreativeSource() {
         dom.creativeSymmetryBadge.textContent = "Empty";
         dom.creativeSymmetryBadge.className = "status-indicator status-not-palindrome";
         dom.creativeConversionInfo.textContent = "Nothing entered yet.";
+        if (dom.creativeTokensMeta) dom.creativeTokensMeta.textContent = "0 tokens";
         dom.creativeTokenStrip.innerHTML = `<span class="empty-inline">Enter a number or phrase above.</span>`;
         dom.artSourceCaption.textContent = "Generating for: —";
         dom.audioSourceCaption.textContent = "Synthesizing for: —";
@@ -817,15 +850,20 @@ function renderCreativeSource() {
     const isPal = Algo.isTokenPalindrome(tokens);
     dom.creativeSymmetryBadge.textContent = isPal ? "Palindrome" : "Asymmetric";
     dom.creativeSymmetryBadge.className = `status-indicator ${isPal ? "status-is-palindrome" : "status-not-palindrome"}`;
+    if (dom.creativeTokensMeta) {
+        const folds = isPal ? 12 : 8;
+        dom.creativeTokensMeta.textContent = `${tokens.length} ${tokens.length === 1 ? "token" : "tokens"} • ${folds}-fold Mandala`;
+    }
 
     if (isNumber) {
+        const entered = getEnteredNumberSequence();
         const rawTrim = dom.numInput.value.trim() || "0";
-        const outStr = state.activeNormalizedStr;
+        const outStr = state.targetStr;
         const activeStr = seq.str;
         const shortActive = activeStr.length > 26 ? activeStr.slice(0, 26) + "…" : activeStr;
         const sourceTag = seq.sourceKind === "input" ? "Entered" : "Target";
         dom.creativeConversionInfo.innerHTML =
-            `Input: <strong>${escapeHtml(rawTrim)}</strong> (Base ${state.inputBase}) &nbsp;→&nbsp; ` +
+            `Input: <strong>${escapeHtml(rawTrim)}</strong> (Base ${entered.base}) &nbsp;→&nbsp; ` +
             `Target Base ${state.outputBase}: <strong>${escapeHtml(outStr)}</strong> &nbsp;•&nbsp; ` +
             `Decimal: <strong>${escapeHtml(state.decimalValue.toString(10))}</strong>`;
         dom.artSourceCaption.textContent = `Generating for: ${shortActive} (Base ${seq.base} • ${sourceTag})`;
@@ -1090,133 +1128,6 @@ function buildMatrixCard(label, valStr, isPal) {
     dom.matrixGrid.appendChild(card);
 }
 
-// --- String Palindrome Algorithm Toolkit ---
-
-function renderAlgorithmToolkit(tokens) {
-    const n = tokens.length;
-    dom.algoTokenCount.textContent = `${n} ${n === 1 ? "token" : "tokens"}`;
-
-    if (n === 0) {
-        dom.algoLpsMetric.textContent = "Len: 0";
-        dom.algoLpsVal.textContent = "—";
-        dom.algoLpsSub.textContent = "Range: —";
-        dom.algoLpsqMetric.textContent = "Len: 0";
-        dom.algoLpsqVal.textContent = "—";
-        dom.algoEditsMetric.textContent = "0 insertions";
-        dom.algoEditsVal.textContent = "—";
-        dom.algoEditsSub.textContent = "Substitutions: 0";
-        dom.algoPartMetric.textContent = "0 cuts";
-        dom.algoPartVal.textContent = "—";
-        dom.algoCompAppend.textContent = "—";
-        dom.algoCompPrepend.textContent = "—";
-        state.lastCompletion = null;
-        return;
-    }
-
-    const joiner = state.mode === "text" && dom.textUnitSelect.value === "word" ? " " : "";
-
-    // 1. Manacher's LPS
-    const lps = Algo.longestPalindromicSubstring(tokens);
-    dom.algoLpsMetric.textContent = `Len: ${lps.length}`;
-    renderHighlightedSlice(dom.algoLpsVal, tokens, lps.start, lps.end, joiner);
-    dom.algoLpsSub.textContent = `Indices [${lps.start + 1}..${lps.end + 1}] • "${lps.tokens.join(joiner)}"`;
-
-    // 2. DP LPSq & Min Insertions
-    const dpRes = Algo.analyzeInsertionsAndLPSq(tokens);
-    const { mismatches } = Algo.countMismatches(tokens);
-    if (dpRes.capped) {
-        dom.algoLpsqMetric.textContent = "Capped";
-        dom.algoLpsqVal.textContent = `Input exceeds ${dpRes.maxLen} tokens`;
-        dom.algoEditsMetric.textContent = "Capped";
-        dom.algoEditsVal.textContent = `Substitutions needed: ${mismatches}`;
-        dom.algoEditsSub.textContent = `DP edit reconstruction capped at ${dpRes.maxLen} tokens`;
-    } else {
-        dom.algoLpsqMetric.textContent = `Len: ${dpRes.lpsqLength}`;
-        dom.algoLpsqVal.textContent = dpRes.lpsqTokens.join(joiner) || "—";
-        dom.algoLpsqSub.textContent = `Preserves ${dpRes.lpsqLength} of ${n} tokens`;
-
-        dom.algoEditsMetric.textContent = `${dpRes.minInsertions} insertion${dpRes.minInsertions === 1 ? "" : "s"}`;
-        renderConstructedPalindrome(dom.algoEditsVal, dpRes.constructedTokens, dpRes.insertedMask, joiner);
-        dom.algoEditsSub.textContent = `Min Substitutions (same length): ${mismatches}`;
-    }
-
-    // 3. Min Palindrome Partitioning
-    const partRes = Algo.minPalindromePartition(tokens);
-    if (partRes.capped) {
-        dom.algoPartMetric.textContent = "Capped";
-        dom.algoPartVal.textContent = `Input exceeds ${partRes.maxLen} tokens`;
-    } else {
-        dom.algoPartMetric.textContent = `${partRes.minCuts} cut${partRes.minCuts === 1 ? "" : "s"}`;
-        dom.algoPartVal.innerHTML = "";
-        partRes.partitions.forEach(chunk => {
-            const chip = document.createElement("span");
-            chip.className = "part-chip";
-            chip.textContent = chunk.join(joiner);
-            dom.algoPartVal.appendChild(chip);
-        });
-    }
-
-    // 4. KMP Completion Helper
-    const comp = Algo.palindromeCompletion(tokens);
-    state.lastCompletion = comp;
-    if (comp.appendTokens.length === 0) {
-        dom.algoCompAppend.innerHTML = `<span class="comp-done">Already a palindrome (0 needed)</span>`;
-        dom.algoCompPrepend.innerHTML = `<span class="comp-done">Already a palindrome (0 needed)</span>`;
-        dom.applyCompletionBtn.disabled = true;
-    } else {
-        dom.applyCompletionBtn.disabled = false;
-        dom.algoCompAppend.innerHTML =
-            `<span class="comp-base">${escapeHtml(tokens.join(joiner))}</span>` +
-            `<span class="comp-added">${joiner ? " " : ""}${escapeHtml(comp.appendTokens.join(joiner))}</span>`;
-        dom.algoCompPrepend.innerHTML =
-            `<span class="comp-added">${escapeHtml(comp.prependTokens.join(joiner))}${joiner ? " " : ""}</span>` +
-            `<span class="comp-base">${escapeHtml(tokens.join(joiner))}</span>`;
-    }
-}
-
-function renderHighlightedSlice(container, tokens, start, end, joiner) {
-    container.innerHTML = "";
-    const maxRender = 80;
-    const list = tokens.length > maxRender ? tokens.slice(start, end + 1) : tokens;
-    const offset = tokens.length > maxRender ? start : 0;
-
-    list.forEach((tok, idx) => {
-        const realIdx = idx + offset;
-        const span = document.createElement("span");
-        span.className = realIdx >= start && realIdx <= end ? "tok-hl" : "tok-dim";
-        span.textContent = tok + (joiner && idx < list.length - 1 ? joiner : "");
-        container.appendChild(span);
-    });
-}
-
-function renderConstructedPalindrome(container, tokens, insertedMask, joiner) {
-    container.innerHTML = "";
-    tokens.forEach((tok, idx) => {
-        const span = document.createElement("span");
-        span.className = insertedMask[idx] ? "tok-inserted" : "tok-kept";
-        span.textContent = tok + (joiner && idx < tokens.length - 1 ? joiner : "");
-        container.appendChild(span);
-    });
-}
-
-function applyCompletionSuffix() {
-    if (!state.lastCompletion || state.lastCompletion.appendTokens.length === 0) return;
-
-    if (state.mode === "text") {
-        const isWord = dom.textUnitSelect.value === "word";
-        const suffix = state.lastCompletion.appendTokens.join(isWord ? " " : "");
-        const curr = dom.textInput.value.trimEnd();
-        dom.textInput.value = isWord ? `${curr} ${suffix}` : `${curr}${suffix}`;
-        updateApp();
-    } else {
-        const completed = state.lastCompletion.appendResult.join("");
-        setBaseSelectors(dom.inputBaseSelect, dom.inputCustomBase, state.outputBase);
-        dom.numInput.value = completed;
-        updateApp();
-    }
-    showToast("Applied palindromic suffix completion!", "success");
-}
-
 // --- Number Theory & Dual-Base Search ---
 
 function renderNumberTheoryPanel(decimalVal) {
@@ -1364,338 +1275,6 @@ function exportDualSearch(format) {
         downloadFile(`symmetra-dual-base-${baseA}-${baseB}.csv`, Algo.toCSV(headers, rows), "text/csv");
     }
     showToast(`Exported ${state.dualSearchResults.length} matches (${format.toUpperCase()})`, "success");
-}
-
-// --- Batch / Bulk Analyzer & Export ---
-
-function updateBatchModeUI() {
-    const isNum = dom.batchMode.value === "number";
-    document.querySelectorAll(".batch-num-only").forEach(el => {
-        el.classList.toggle("hidden", !isNum);
-    });
-}
-
-function loadBatchSample() {
-    if (dom.batchMode.value === "number") {
-        dom.batchTextarea.value = "121\n196\n585\n0x12B21\n7337\n1234\n9009\n89\n0b101101";
-    } else {
-        dom.batchTextarea.value =
-            "A man, a plan, a canal: Panama!\n" +
-            "Was it a car or a cat I saw?\n" +
-            "Hello world\n" +
-            "Never odd or even\n" +
-            "algorithm\n" +
-            "Crème brûlée";
-    }
-    runBatchAnalysis();
-}
-
-function hasBinaryOrExecutableSignature(bytes) {
-    const startsWith = sig => sig.every((b, idx) => bytes[idx] === b);
-    const signatures = [
-        [0x4d, 0x5a], // PE / EXE / DLL / SCR (MZ)
-        [0x7f, 0x45, 0x4c, 0x46], // ELF binary
-        [0xfe, 0xed, 0xfa, 0xce], // Mach-O 32
-        [0xfe, 0xed, 0xfa, 0xcf], // Mach-O 64
-        [0xce, 0xfa, 0xed, 0xfe], // Mach-O rev 32
-        [0xcf, 0xfa, 0xed, 0xfe], // Mach-O rev 64
-        [0xca, 0xfe, 0xba, 0xbe], // Java class / Mach-O fat
-        [0x50, 0x4b, 0x03, 0x04], // ZIP / JAR / APK / DOCX / XLSM
-        [0x50, 0x4b, 0x05, 0x06], // ZIP empty
-        [0x50, 0x4b, 0x01, 0x02], // ZIP central
-        [0x25, 0x50, 0x44, 0x46, 0x2d], // PDF
-        [0x52, 0x61, 0x72, 0x21], // RAR
-        [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c], // 7z
-        [0x1f, 0x8b], // GZIP
-        [0x42, 0x5a, 0x68], // BZIP2
-        [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00], // XZ
-        [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1], // OLE2 Office (.doc/.xls)
-        [0x4c, 0x00, 0x00, 0x00, 0x01, 0x14, 0x02, 0x00], // Windows .lnk
-        [0x89, 0x50, 0x4e, 0x47], // PNG
-        [0xff, 0xd8, 0xff], // JPEG
-        [0x47, 0x49, 0x46, 0x38], // GIF
-        [0x23, 0x21], // Shebang script (#!)
-        [0xff, 0xfe], // UTF-16 LE BOM
-        [0xfe, 0xff], // UTF-16 BE BOM
-        [0x00, 0x00, 0xfe, 0xff] // UTF-32 BE BOM
-    ];
-    return signatures.some(sig => bytes.length >= sig.length && startsWith(sig));
-}
-
-function validateAndDecodeTextFile(file, buffer) {
-    const bytes = new Uint8Array(buffer);
-    if (bytes.length === 0) {
-        return { ok: false, error: "Blocked: Uploaded file is empty." };
-    }
-    if (hasBinaryOrExecutableSignature(bytes)) {
-        return { ok: false, error: "Blocked: Binary, archive, or executable file signature detected." };
-    }
-
-    for (let i = 0; i < bytes.length; i++) {
-        const b = bytes[i];
-        if (b === 0x00 || b === 0x7f || (b < 0x20 && b !== 0x09 && b !== 0x0a && b !== 0x0d)) {
-            return { ok: false, error: "Blocked: File contains binary or disallowed control bytes." };
-        }
-    }
-
-    let text;
-    try {
-        text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    } catch {
-        return { ok: false, error: "Blocked: File is not valid UTF-8 plain text." };
-    }
-
-    // Strip UTF-8 BOM, Trojan Source bidi overrides, and C1 control characters
-    text = text
-        .replace(/^\uFEFF/, "")
-        .replace(/[\u202A-\u202E\u2066-\u2069\u0080-\u009F]/g, "");
-
-    if (/<script[\s>]|<!doctype\s+html|<html[\s>]|<\?php|<iframe[\s>]|<object[\s>]|<embed[\s>]/i.test(text)) {
-        return { ok: false, error: "Blocked: Disguised HTML, PHP, or active script content detected." };
-    }
-
-    const rawLines = text.split(/\r?\n/);
-    if (rawLines.length > LIMITS.MAX_BATCH_LINES) {
-        text = rawLines.slice(0, LIMITS.MAX_BATCH_LINES).join("\n");
-        showToast(`Loaded first ${LIMITS.MAX_BATCH_LINES.toLocaleString()} lines (safety limit).`, "info");
-    }
-
-    return { ok: true, text };
-}
-
-function handleBatchFileUpload(event) {
-    const file = event.target.files && event.target.files[0];
-    event.target.value = "";
-    if (!file) return;
-
-    const name = file.name || "";
-    if (!/\.(txt|csv)$/i.test(name) || DANGEROUS_DOUBLE_EXT_RE.test(name)) {
-        showToast("Blocked: Only plain .txt or .csv files are permitted.", "error");
-        return;
-    }
-    if (file.type && !ALLOWED_UPLOAD_MIMES.has(file.type.toLowerCase())) {
-        showToast(`Blocked: Unsupported file MIME type (${file.type}).`, "error");
-        return;
-    }
-    if (file.size === 0 || file.size > LIMITS.MAX_UPLOAD_BYTES) {
-        showToast("Blocked: File must be between 1 byte and 1 MB.", "error");
-        return;
-    }
-
-    const reader = new FileReader();
-    reader.onerror = () => {
-        showToast("Could not read the selected file.", "error");
-    };
-    reader.onload = () => {
-        const result = validateAndDecodeTextFile(file, reader.result);
-        if (!result.ok) {
-            showToast(result.error, "error");
-            return;
-        }
-        dom.batchTextarea.value = result.text;
-        runBatchAnalysis();
-        showToast(`Safely loaded ${name}`, "success");
-    };
-    reader.readAsArrayBuffer(file);
-}
-
-function runBatchAnalysis() {
-    const raw = dom.batchTextarea.value || "";
-    const mode = dom.batchMode.value;
-    const allLines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-    let lines = allLines;
-    if (allLines.length > LIMITS.MAX_BATCH_LINES) {
-        lines = allLines.slice(0, LIMITS.MAX_BATCH_LINES);
-        showToast(`Batch analysis capped at ${LIMITS.MAX_BATCH_LINES.toLocaleString()} lines.`, "info");
-    }
-
-    const results = [];
-    let palCount = 0;
-    let asymCount = 0;
-    let invCount = 0;
-
-    if (mode === "number") {
-        const inBaseVal = dom.batchInBase.value;
-        const outBase = parseInt(dom.batchOutBase.value, 10) || 10;
-
-        lines.forEach((rawItem, idx) => {
-            const item = rawItem.slice(0, LIMITS.MAX_BATCH_LINE_CHARS);
-            let effectiveBase = inBaseVal === "auto" ? 10 : parseInt(inBaseVal, 10);
-            const parsed = Algo.parseBigInt(item, effectiveBase, inBaseVal === "auto");
-            if (parsed === null) {
-                invCount++;
-                results.push({
-                    index: idx + 1,
-                    input: item,
-                    status: "invalid",
-                    isPalindrome: false,
-                    converted: "Invalid",
-                    decimal: "",
-                    extra: `Invalid or >${LIMITS.MAX_NUMBER_CHARS} digits for base ${inBaseVal}`
-                });
-                return;
-            }
-            const converted = Algo.formatBigInt(parsed, outBase);
-            const isPal = Algo.isTokenPalindrome(Array.from(converted));
-            if (isPal) palCount++;
-            else asymCount++;
-
-            const isPrime = Algo.isPrimeBigInt(parsed);
-            const nextPal = Algo.formatBigInt(Algo.nextPalindromeBigInt(parsed, outBase), outBase);
-            const primeLabel = isPrime === null ? "Large (>1024b)" : (isPrime ? "Prime" : (parsed < 2n ? "< 2" : "Composite"));
-            const extra = `${primeLabel} • Next: ${nextPal}`;
-
-            results.push({
-                index: idx + 1,
-                input: item,
-                status: isPal ? "palindrome" : "asymmetric",
-                isPalindrome: isPal,
-                converted,
-                decimal: parsed.toString(10),
-                isPrime,
-                nextPalindrome: nextPal,
-                extra,
-                baseOut: outBase
-            });
-        });
-    } else {
-        const unit = dom.textUnitSelect.value;
-        const normOpts = {
-            ignoreCase: dom.optIgnoreCase.checked,
-            ignoreSpacesPunct: dom.optIgnorePunct.checked,
-            ignoreDiacritics: dom.optIgnoreDiacritics.checked,
-            unit
-        };
-        const joiner = unit === "word" ? " " : "";
-
-        lines.forEach((rawItem, idx) => {
-            const item = rawItem.slice(0, LIMITS.MAX_BATCH_LINE_CHARS);
-            const tokens = Algo.normalizeTextTokens(item, normOpts);
-            if (tokens.length === 0) {
-                invCount++;
-                results.push({
-                    index: idx + 1,
-                    input: item,
-                    status: "invalid",
-                    isPalindrome: false,
-                    converted: "",
-                    extra: "Empty after normalization"
-                });
-                return;
-            }
-            const isPal = Algo.isTokenPalindrome(tokens);
-            if (isPal) palCount++;
-            else asymCount++;
-
-            const lps = Algo.longestPalindromicSubstring(tokens);
-            const comp = Algo.palindromeCompletion(tokens);
-            const dp = tokens.length <= 180 ? Algo.analyzeInsertionsAndLPSq(tokens) : { capped: true };
-            const editsStr = dp.capped ? "n/a" : `${dp.minInsertions} ins`;
-
-            results.push({
-                index: idx + 1,
-                input: item,
-                status: isPal ? "palindrome" : "asymmetric",
-                isPalindrome: isPal,
-                converted: tokens.join(joiner),
-                lpsLen: lps.length,
-                minInsertions: editsStr,
-                completion: comp.appendTokens.length ? `+${comp.appendTokens.join(joiner)}` : "None",
-                extra: `LPS: ${lps.length} | ${editsStr} | Suffix: ${comp.appendTokens.length ? comp.appendTokens.join(joiner) : "—"}`
-            });
-        });
-    }
-
-    state.batchResults = results;
-    dom.bsTotal.textContent = String(results.length);
-    dom.bsPal.textContent = String(palCount);
-    dom.bsAsym.textContent = String(asymCount);
-    dom.bsInv.textContent = String(invCount);
-
-    const hasRows = results.length > 0;
-    dom.batchExportCsv.disabled = !hasRows;
-    dom.batchExportJson.disabled = !hasRows;
-
-    renderBatchTable();
-}
-
-function renderBatchTable() {
-    const isNum = dom.batchMode.value === "number";
-    const safeOutBase = clampBase(dom.batchOutBase.value, 10);
-    dom.batchThead.innerHTML = isNum
-        ? `<tr><th>#</th><th>Input</th><th>Converted</th><th>Status</th><th>Theory (Base ${safeOutBase})</th><th>Action</th></tr>`
-        : `<tr><th>#</th><th>Input</th><th>Normalized</th><th>Status</th><th>Analysis</th><th>Action</th></tr>`;
-
-    const filtered = state.batchResults.filter(r => {
-        if (state.batchFilter === "palindrome") return r.status === "palindrome";
-        if (state.batchFilter === "asymmetric") return r.status === "asymmetric";
-        return true;
-    });
-
-    dom.batchTbody.innerHTML = "";
-    if (filtered.length === 0) {
-        dom.batchTbody.innerHTML = `<tr><td colspan="6" class="empty-td">No matching items.</td></tr>`;
-        return;
-    }
-
-    const displayRows = filtered.slice(0, LIMITS.MAX_TABLE_RENDER_ROWS);
-    displayRows.forEach(r => {
-        const tr = document.createElement("tr");
-        const statusCls = r.status === "palindrome" ? "badge-pal" : (r.status === "asymmetric" ? "badge-asym" : "badge-inv");
-        const statusTxt = r.status === "palindrome" ? "Palindrome" : (r.status === "asymmetric" ? "Asymmetric" : "Invalid");
-
-        tr.innerHTML = `
-            <td>${r.index}</td>
-            <td class="mono-cell" title="${escapeHtml(r.input)}">${escapeHtml(r.input)}</td>
-            <td class="mono-cell" title="${escapeHtml(r.converted)}">${escapeHtml(r.converted || "—")}</td>
-            <td><span class="mini-badge ${statusCls}">${statusTxt}</span></td>
-            <td class="mono-cell">${escapeHtml(r.extra)}</td>
-            <td><button type="button" class="btn btn-secondary btn-xs">Inspect</button></td>
-        `;
-
-        const btn = tr.querySelector("button");
-        if (r.status === "invalid") {
-            btn.disabled = true;
-        } else {
-            btn.addEventListener("click", () => {
-                if (isNum) {
-                    setMode("number", false);
-                    setBaseSelectors(dom.inputBaseSelect, dom.inputCustomBase, 10);
-                    setBaseSelectors(dom.outputBaseSelect, dom.outputCustomBase, r.baseOut || 10);
-                    dom.numInput.value = r.decimal;
-                } else {
-                    setMode("text", false);
-                    dom.textInput.value = r.input;
-                }
-                updateApp();
-                window.scrollTo({ top: 0, behavior: "smooth" });
-            });
-        }
-
-        dom.batchTbody.appendChild(tr);
-    });
-
-    if (filtered.length > LIMITS.MAX_TABLE_RENDER_ROWS) {
-        const noteTr = document.createElement("tr");
-        const noteTd = document.createElement("td");
-        noteTd.colSpan = 6;
-        noteTd.className = "empty-td";
-        noteTd.textContent = `Showing first ${LIMITS.MAX_TABLE_RENDER_ROWS} of ${filtered.length} rows. Export CSV or JSON for full results.`;
-        noteTr.appendChild(noteTd);
-        dom.batchTbody.appendChild(noteTr);
-    }
-}
-
-function exportBatchResults(format) {
-    if (!state.batchResults.length) return;
-    if (format === "json") {
-        downloadFile("symmetra-batch-results.json", JSON.stringify(state.batchResults, null, 2), "application/json");
-    } else {
-        const headers = ["index", "input", "status", "normalized_or_converted", "details"];
-        const rows = state.batchResults.map(r => [r.index, r.input, r.status, r.converted, r.extra]);
-        downloadFile("symmetra-batch-results.csv", Algo.toCSV(headers, rows), "text/csv");
-    }
-    showToast(`Exported ${state.batchResults.length} rows (${format.toUpperCase()})`, "success");
 }
 
 // --- Geometric Mandala Generator (Canvas) ---
@@ -1939,11 +1518,22 @@ function stopAudioSymmetry() {
 
 // --- INTERACTIVE BITWISE LABORATORY ---
 
+const bitwiseHoverState = {
+    paddedA: "",
+    paddedB: "",
+    paddedRes: "",
+    op: "AND",
+    bitCount: 8,
+    activeCol: null
+};
+
 function initBitwiseLab() {
     const bitAInput = document.getElementById("bit-a-input");
     const bitOpSelect = document.getElementById("bit-op-select");
     const bitBInput = document.getElementById("bit-b-input");
     const copyBitwiseBtn = document.getElementById("copy-bitwise-btn");
+    const scrollContainer = document.getElementById("bit-cells-scroll");
+    const scrollSlider = document.getElementById("bit-scroll-slider");
 
     if (bitAInput && bitOpSelect && bitBInput) {
         bitAInput.addEventListener("input", updateBitwiseLab);
@@ -1955,8 +1545,84 @@ function initBitwiseLab() {
                 copyToClipboard(val, `Copied Bitwise Result (${val})!`);
             });
         }
+
+        if (scrollContainer && scrollSlider) {
+            scrollSlider.addEventListener("input", () => {
+                scrollContainer.scrollLeft = Number(scrollSlider.value);
+            });
+            scrollContainer.addEventListener("scroll", () => {
+                const targetVal = String(Math.round(scrollContainer.scrollLeft));
+                if (scrollSlider.value !== targetVal) {
+                    scrollSlider.value = targetVal;
+                }
+            });
+            if (typeof ResizeObserver !== "undefined") {
+                const ro = new ResizeObserver(() => syncBitAlignmentSlider());
+                ro.observe(scrollContainer);
+            } else {
+                window.addEventListener("resize", syncBitAlignmentSlider);
+            }
+        }
+
+        if (scrollContainer) {
+            scrollContainer.addEventListener("mouseover", (e) => {
+                const cell = e.target.closest(".bit-cell");
+                if (!cell || !scrollContainer.contains(cell)) {
+                    if (bitwiseHoverState.activeCol !== null) resetBitColumnHighlight();
+                    return;
+                }
+                const colIndex = Number(cell.dataset.index);
+                if (!Number.isInteger(colIndex) || colIndex === bitwiseHoverState.activeCol) return;
+                clearHoveredBitCells();
+                bitwiseHoverState.activeCol = colIndex;
+                highlightBitColumn(
+                    colIndex,
+                    bitwiseHoverState.paddedA[colIndex],
+                    bitwiseHoverState.paddedB[colIndex],
+                    bitwiseHoverState.paddedRes[colIndex],
+                    bitwiseHoverState.op
+                );
+            });
+            scrollContainer.addEventListener("mouseleave", resetBitColumnHighlight);
+        }
+
         updateBitwiseLab();
     }
+}
+
+function syncBitAlignmentSlider() {
+    const scrollContainer = document.getElementById("bit-cells-scroll");
+    const sliderBar = document.getElementById("bit-slider-bar");
+    const slider = document.getElementById("bit-scroll-slider");
+    const countBadge = document.getElementById("bit-slider-count");
+    if (!scrollContainer || !sliderBar || !slider) return;
+    if (scrollContainer.clientWidth === 0) return;
+
+    const maxScroll = Math.max(0, scrollContainer.scrollWidth - scrollContainer.clientWidth);
+    if (maxScroll <= 1) {
+        sliderBar.classList.add("hidden");
+        scrollContainer.scrollLeft = 0;
+        slider.max = "0";
+        slider.value = "0";
+        return;
+    }
+
+    sliderBar.classList.remove("hidden");
+    slider.max = String(maxScroll);
+    const clamped = Math.min(maxScroll, Math.max(0, Math.round(scrollContainer.scrollLeft)));
+    slider.value = String(clamped);
+    if (countBadge) {
+        countBadge.textContent = `${bitwiseHoverState.bitCount} bits`;
+    }
+}
+
+function clearHoveredBitCells() {
+    if (bitwiseHoverState.activeCol === null) return;
+    const prevIdx = bitwiseHoverState.activeCol;
+    ["bit-cells-a", "bit-cells-op", "bit-cells-b", "bit-cells-res"].forEach(id => {
+        const el = document.getElementById(id)?.children[prevIdx];
+        if (el) el.classList.remove("col-hover");
+    });
 }
 
 function handleBitwiseOpChange() {
@@ -2037,14 +1703,11 @@ function renderBitAlignment(a, b, res, op) {
     const cellsRes = document.getElementById("bit-cells-res");
     if (!cellsA || !cellsOp || !cellsB || !cellsRes) return;
 
-    cellsA.innerHTML = "";
-    cellsOp.innerHTML = "";
-    cellsB.innerHTML = "";
-    cellsRes.innerHTML = "";
-
     function toUnsignedBinary(val, minLen = 8) {
         if (val < 0n) {
-            const mask = (1n << 32n) - 1n;
+            const absBits = (-val).toString(2).length;
+            const width = Math.max(32, Math.ceil(absBits / 8) * 8);
+            const mask = (1n << BigInt(width)) - 1n;
             val = val & mask;
         }
         let bin = val.toString(2);
@@ -2058,7 +1721,8 @@ function renderBitAlignment(a, b, res, op) {
 
     let maxLen = Math.max(binA.length, binB.length, binRes.length);
     maxLen = Math.ceil(maxLen / 8) * 8;
-    if (maxLen > 32) maxLen = 32;
+    const MAX_ALIGN_BITS = 1024;
+    if (maxLen > MAX_ALIGN_BITS) maxLen = MAX_ALIGN_BITS;
 
     const paddedA = binA.padStart(maxLen, "0").slice(-maxLen);
     const paddedB = op === "NOT" ? "".padStart(maxLen, " ") : binB.padStart(maxLen, "0").slice(-maxLen);
@@ -2071,18 +1735,24 @@ function renderBitAlignment(a, b, res, op) {
     if (op === "LSHIFT") opSymbol = "«";
     if (op === "RSHIFT") opSymbol = "»";
 
+    const fragA = document.createDocumentFragment();
+    const fragOp = document.createDocumentFragment();
+    const fragB = document.createDocumentFragment();
+    const fragRes = document.createDocumentFragment();
+    const midIndex = Math.floor(maxLen / 2);
+
     for (let i = 0; i < maxLen; i++) {
         const cellA = document.createElement("div");
         cellA.className = `bit-cell val-${paddedA[i]}`;
         cellA.textContent = paddedA[i];
         cellA.dataset.index = i;
-        cellsA.appendChild(cellA);
+        fragA.appendChild(cellA);
 
         const cellOp = document.createElement("div");
         cellOp.className = "bit-cell val-op";
-        cellOp.textContent = i === Math.floor(maxLen / 2) ? opSymbol : "";
+        cellOp.textContent = i === midIndex ? opSymbol : "";
         cellOp.dataset.index = i;
-        cellsOp.appendChild(cellOp);
+        fragOp.appendChild(cellOp);
 
         const cellB = document.createElement("div");
         if (op === "NOT") {
@@ -2093,24 +1763,35 @@ function renderBitAlignment(a, b, res, op) {
             cellB.textContent = paddedB[i];
         }
         cellB.dataset.index = i;
-        cellsB.appendChild(cellB);
+        fragB.appendChild(cellB);
 
         const cellRes = document.createElement("div");
         cellRes.className = `bit-cell val-res val-${paddedRes[i]}`;
         cellRes.textContent = paddedRes[i];
         cellRes.dataset.index = i;
-        cellsRes.appendChild(cellRes);
-
-        [cellA, cellOp, cellB, cellRes].forEach(cell => {
-            cell.addEventListener("mouseenter", () => highlightBitColumn(i, paddedA[i], paddedB[i], paddedRes[i], op));
-            cell.addEventListener("mouseleave", resetBitColumnHighlight);
-        });
+        fragRes.appendChild(cellRes);
     }
+
+    cellsA.replaceChildren(fragA);
+    cellsOp.replaceChildren(fragOp);
+    cellsB.replaceChildren(fragB);
+    cellsRes.replaceChildren(fragRes);
+
+    bitwiseHoverState.paddedA = paddedA;
+    bitwiseHoverState.paddedB = paddedB;
+    bitwiseHoverState.paddedRes = paddedRes;
+    bitwiseHoverState.op = op;
+    bitwiseHoverState.bitCount = maxLen;
+    bitwiseHoverState.activeCol = null;
+
+    syncBitAlignmentSlider();
+    requestAnimationFrame(syncBitAlignmentSlider);
 }
 
 function highlightBitColumn(colIndex, bitA, bitB, bitRes, op) {
-    document.querySelectorAll(`.bit-cell[data-index="${colIndex}"]`).forEach(c => {
-        c.classList.add("col-hover");
+    ["bit-cells-a", "bit-cells-op", "bit-cells-b", "bit-cells-res"].forEach(id => {
+        const el = document.getElementById(id)?.children[colIndex];
+        if (el) el.classList.add("col-hover");
     });
 
     const inputA = bitA === "1" ? 1 : 0;
@@ -2172,7 +1853,8 @@ function highlightBitColumn(colIndex, bitA, bitB, bitRes, op) {
 }
 
 function resetBitColumnHighlight() {
-    document.querySelectorAll(".bit-cell").forEach(c => c.classList.remove("col-hover"));
+    clearHoveredBitCells();
+    bitwiseHoverState.activeCol = null;
     const bitOpElement = document.getElementById("bit-op-select");
     const tooltip = document.getElementById("gate-tooltip");
     if (bitOpElement) renderLogicGateDiagram(bitOpElement.value, null, null, null);
