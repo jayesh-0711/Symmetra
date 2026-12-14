@@ -78,31 +78,55 @@
                         Where Numbers, Language &amp; Logic <span class="home-gradient-text">Mirror Themselves</span>
                     </h2>
                     <p class="home-lead">
-                        <strong>Symmetra</strong> is an interactive mathematical workbench designed for curiosity.
-                        Convert arbitrary-precision integers across bases 2&ndash;62, inspect Unicode and word
-                        palindromes with glowing mirror arches, discover dual-base palindromic primes, trace live
-                        bitwise logic gates, and transform symmetry into rotating mandalas and harmonic sound.
+                        <strong>Symmetra</strong> is an interactive playground for mathematical symmetry, number systems,
+                        and digital logic. Explore <strong>Numbers &amp; Theory</strong> to convert arbitrary-precision
+                        integers across bases 2&ndash;62 and Base64, inspect Unicode and word palindromes with glowing
+                        mirror arches, and hunt Miller-Rabin palindromic primes, emirps, and dual-base matches; step
+                        into the <strong>Bitwise Lab</strong> to trace live binary signals through interactive logic
+                        gates; or launch <strong>Creative Studio</strong> to turn any pattern into spinning neon
+                        mandalas and reversible Web Audio melodies&mdash;or combine everything in <strong>All Panels</strong>.
                     </p>
                     <div class="home-cta-row">
                         <button type="button" class="btn btn-primary home-cta-primary" data-jump-ws="all">
-                            Open All Panels &rarr;
+                            Open All Panels
                         </button>
+                        <div class="home-cta-subrow">
+                            <button type="button" class="btn btn-secondary home-cta-tab" data-jump-ws="numbers">
+                                🔢 Numbers &amp; Theory
+                            </button>
+                            <button type="button" class="btn btn-secondary home-cta-tab" data-jump-ws="bitwise">
+                                🧪 Bitwise Lab
+                            </button>
+                            <button type="button" class="btn btn-secondary home-cta-tab" data-jump-ws="creative">
+                                🎨 Creative Studio
+                            </button>
+                            <button type="button" class="btn btn-secondary home-cta-surprise" id="home-surprise-btn">
+                                🎲 Surprise Me
+                            </button>
+                        </div>
                     </div>
                 </div>
 
-                <div class="home-hero-visual" aria-hidden="true">
+                <div class="home-hero-visual">
                     <div class="symmetry-orbit">
-                        <div class="orbit-ring orbit-ring-outer"></div>
-                        <div class="orbit-ring orbit-ring-mid"></div>
-                        <div class="orbit-ring orbit-ring-inner"></div>
-                        <div class="orbit-core">
-                            <span class="orbit-code">12B21<sub>16</sub></span>
-                            <span class="orbit-mirror">&#8596;</span>
-                            <span class="orbit-sub">76577<sub>10</sub></span>
-                        </div>
-                        <span class="orbit-chip orbit-chip-tl">Bases 2&ndash;62</span>
-                        <span class="orbit-chip orbit-chip-bl">Miller-Rabin</span>
-                        <span class="orbit-chip orbit-chip-br">Web Audio</span>
+                        <div class="orbit-ring orbit-ring-outer" aria-hidden="true"></div>
+                        <div class="orbit-ring orbit-ring-mid" aria-hidden="true"></div>
+                        <div class="orbit-ring orbit-ring-inner" aria-hidden="true"></div>
+                        <button type="button" class="orbit-core" id="home-orbit-core"
+                            title="Click to inspect this live symmetry in the workbench">
+                            <span class="orbit-code" id="home-orbit-code">12B21<sub id="home-orbit-in-base">16</sub></span>
+                            <span class="orbit-mirror" aria-hidden="true">&#8596;</span>
+                            <span class="orbit-sub" id="home-orbit-sub">76577<sub id="home-orbit-out-base">10</sub></span>
+                            <span class="orbit-hint" id="home-orbit-tag">Click to Inspect</span>
+                        </button>
+                        <button type="button" class="orbit-chip orbit-chip-tl" data-jump-ws="numbers"
+                            data-jump-panel="conversions">Bases 2&ndash;62</button>
+                        <button type="button" class="orbit-chip orbit-chip-tr" data-jump-ws="bitwise"
+                            data-jump-panel="bitwise-lab">Bitwise Gates</button>
+                        <button type="button" class="orbit-chip orbit-chip-bl" data-jump-ws="numbers"
+                            data-jump-panel="number-theory">Miller-Rabin</button>
+                        <button type="button" class="orbit-chip orbit-chip-br" data-jump-ws="creative"
+                            data-jump-panel="art">Mandala &amp; Audio</button>
                     </div>
                 </div>
             </div>
@@ -111,13 +135,23 @@
             <div class="home-highlights">
                 <div class="home-stat-card">
                     <span class="home-stat-num">2 &ndash; 62</span>
-                    <span class="home-stat-label">Number Bases</span>
-                    <span class="home-stat-sub">Arbitrary-precision BigInt with <code>0x</code>, <code>0b</code>, <code>0o</code> &amp; Base64</span>
+                    <span class="home-stat-label">Number Bases + Base64</span>
+                    <span class="home-stat-sub">Arbitrary-precision BigInt with <code>0x</code>, <code>0b</code>, <code>0o</code> &amp; 8-base Matrix</span>
+                </div>
+                <div class="home-stat-card">
+                    <span class="home-stat-num">4</span>
+                    <span class="home-stat-label">Workbench Views</span>
+                    <span class="home-stat-sub">Numbers &amp; Theory, Bitwise Lab, Creative Studio &amp; unified All Panels</span>
+                </div>
+                <div class="home-stat-card">
+                    <span class="home-stat-num">6</span>
+                    <span class="home-stat-label">Live Bitwise Gates</span>
+                    <span class="home-stat-sub"><code>AND</code>, <code>OR</code>, <code>XOR</code>, <code>NOT</code>, <code>&lt;&lt;</code> &amp; <code>&gt;&gt;</code> with SVG signal tracing</span>
                 </div>
                 <div class="home-stat-card">
                     <span class="home-stat-num">100%</span>
-                    <span class="home-stat-label">Browser-Native</span>
-                    <span class="home-stat-sub">Zero backend, strict CSP, HTML5 Canvas &amp; Web Audio API</span>
+                    <span class="home-stat-label">Browser-Native Studio</span>
+                    <span class="home-stat-sub">Zero backend, strict CSP, HTML5 Canvas Mandalas &amp; Web Audio Synth</span>
                 </div>
             </div>
 
@@ -125,98 +159,111 @@
             <div class="home-features-block">
                 <div class="home-section-head">
                     <h3>Explore the Workbench</h3>
-                    <p>Every tool is organized into focused workspaces. Click any feature below to jump straight in,
-                        or hover the <strong>&#9432;</strong> icon inside any panel for quick help.</p>
+                    <p>Every panel is organized across the <strong>Numbers &amp; Theory</strong>, <strong>Bitwise Lab</strong>,
+                        and <strong>Creative Studio</strong> tabs&mdash;or viewed together in <strong>All Panels</strong>.
+                        Click any card to jump straight in, or hover <strong>&#9432;</strong> inside a panel for quick help.</p>
                 </div>
 
                 <div class="home-features-grid">
-                    <article class="home-feature-card" data-jump-ws="all" data-jump-panel="controls">
+                    <article class="home-feature-card" data-jump-ws="numbers" data-jump-panel="controls">
                         <div class="home-feature-top">
                             <span class="home-feature-icon">⚡</span>
-                            <span class="home-feature-tag">Input &amp; Bases</span>
+                            <span class="home-feature-tag">Numbers &amp; Theory</span>
                         </div>
                         <h4>Configuration</h4>
                         <p>Switch between arbitrary-precision Number mode (bases 2&ndash;62 with <code>0x</code>,
-                            <code>0b</code>, <code>0o</code> prefixes) and Unicode-safe Text / Words mode with case,
-                            punctuation, and accent normalization.</p>
-                        <button type="button" class="home-feature-link" data-jump-ws="all" data-jump-panel="controls">Open in All Panels &rarr;</button>
+                            <code>0b</code>, <code>0o</code> prefixes &amp; base swapping) and Unicode-safe Text / Words mode
+                            with case, punctuation, and accent normalization.</p>
+                        <button type="button" class="home-feature-link" data-jump-ws="numbers" data-jump-panel="controls">Open</button>
                     </article>
 
-                    <article class="home-feature-card" data-jump-ws="all" data-jump-panel="visualizer">
+                    <article class="home-feature-card" data-jump-ws="numbers" data-jump-panel="visualizer">
                         <div class="home-feature-top">
                             <span class="home-feature-icon">🔍</span>
-                            <span class="home-feature-tag">Visual Symmetry</span>
+                            <span class="home-feature-tag">Numbers &amp; Theory</span>
                         </div>
                         <h4>Symmetry Arch Visualizer</h4>
                         <p>Connects mirror pairs from the outer edges inward with solid emerald arcs for matches and
-                            dashed pink arcs for mismatches, complete with character or word alignment breakdowns.</p>
-                        <button type="button" class="home-feature-link" data-jump-ws="all" data-jump-panel="visualizer">Open Symmetry Arch Visualizer &rarr;</button>
+                            dashed pink arcs for mismatches, with Input/Target base switching and pair breakdowns.</p>
+                        <button type="button" class="home-feature-link" data-jump-ws="numbers" data-jump-panel="visualizer">Open</button>
                     </article>
 
                     <article class="home-feature-card" data-jump-ws="numbers" data-jump-panel="conversions">
                         <div class="home-feature-top">
                             <span class="home-feature-icon">📊</span>
-                            <span class="home-feature-tag">Base Matrix</span>
+                            <span class="home-feature-tag">Numbers &amp; Theory</span>
                         </div>
                         <h4>Multi-Base Matrix</h4>
                         <p>Inspect your active integer simultaneously across Binary, Octal, Decimal, Hexadecimal,
                             Base 36, Base 62, Base64, and your Target Base, flagging every palindromic representation.</p>
-                        <button type="button" class="home-feature-link" data-jump-ws="numbers" data-jump-panel="conversions">Open Numbers &amp; Theory &rarr;</button>
+                        <button type="button" class="home-feature-link" data-jump-ws="numbers" data-jump-panel="conversions">Open</button>
                     </article>
 
                     <article class="home-feature-card" data-jump-ws="numbers" data-jump-panel="number-theory">
                         <div class="home-feature-top">
                             <span class="home-feature-icon">🔢</span>
-                            <span class="home-feature-tag">Number Theory</span>
+                            <span class="home-feature-tag">Numbers &amp; Theory</span>
                         </div>
                         <h4>Number Theory &amp; Dual-Base Search</h4>
-                        <p>Test Miller-Rabin primality and Palindromic Prime / Emirp status, navigate previous or next
-                            palindromes, and search ranges for numbers palindromic in two bases at once.</p>
-                        <button type="button" class="home-feature-link" data-jump-ws="numbers" data-jump-panel="number-theory">Open Numbers &amp; Theory &rarr;</button>
-                    </article>
-
-                    <article class="home-feature-card" data-jump-ws="creative" data-jump-panel="creative-source-panel">
-                        <div class="home-feature-top">
-                            <span class="home-feature-icon">✨</span>
-                            <span class="home-feature-tag">Live Studio</span>
-                        </div>
-                        <h4>Creative Source Inspector</h4>
-                        <p>Edit numbers or text directly inside Creative Studio and watch the live normalized token
-                            strip that drives both the Symmetric Mandala rings and the Audio-Symmetry Synth.</p>
-                        <button type="button" class="home-feature-link" data-jump-ws="creative" data-jump-panel="creative-source-panel">Open Creative Studio &rarr;</button>
-                    </article>
-
-                    <article class="home-feature-card" data-jump-ws="creative" data-jump-panel="art">
-                        <div class="home-feature-top">
-                            <span class="home-feature-icon">🎨</span>
-                            <span class="home-feature-tag">Generative Art</span>
-                        </div>
-                        <h4>Symmetric Math Mandala</h4>
-                        <p>Map each digit or token of your active sequence to concentric geometric rings, rotational
-                            symmetry folds, and neon color palettes on an HTML5 canvas with PNG export.</p>
-                        <button type="button" class="home-feature-link" data-jump-ws="creative" data-jump-panel="art">Open Creative Studio &rarr;</button>
-                    </article>
-
-                    <article class="home-feature-card" data-jump-ws="creative" data-jump-panel="audio">
-                        <div class="home-feature-top">
-                            <span class="home-feature-icon">🎵</span>
-                            <span class="home-feature-tag">Harmonic Sound</span>
-                        </div>
-                        <h4>Audio-Symmetry Synth</h4>
-                        <p>Hear symmetry through the Web Audio API across Sine, Triangle, Sawtooth, and Square
-                            waveforms—true palindromes sound identical forwards and backwards.</p>
-                        <button type="button" class="home-feature-link" data-jump-ws="creative" data-jump-panel="audio">Open Creative Studio &rarr;</button>
+                        <p>Test Miller-Rabin primality and Palindromic Prime / Emirp status, jump to previous or next
+                            palindromes, and search ranges for dual-base matches with CSV/JSON export.</p>
+                        <button type="button" class="home-feature-link" data-jump-ws="numbers" data-jump-panel="number-theory">Open</button>
                     </article>
 
                     <article class="home-feature-card" data-jump-ws="bitwise" data-jump-panel="bitwise-lab">
                         <div class="home-feature-top">
                             <span class="home-feature-icon">🧪</span>
-                            <span class="home-feature-tag">Digital Logic</span>
+                            <span class="home-feature-tag">Bitwise Lab</span>
                         </div>
                         <h4>Interactive Bitwise Laboratory</h4>
-                        <p>Align two integers in binary across <code>AND</code>, <code>OR</code>, <code>XOR</code>,
-                            <code>NOT</code>, and bit shifts. Hover any bit column to stimulate the live SVG logic gate.</p>
-                        <button type="button" class="home-feature-link" data-jump-ws="bitwise" data-jump-panel="bitwise-lab">Open Bitwise Lab &rarr;</button>
+                        <p>Align arbitrary-precision integers in binary across <code>AND</code>, <code>OR</code>,
+                            <code>XOR</code>, <code>NOT</code>, and shifts, scrub wide registers with the bit slider, and
+                            hover any column to trace live SVG gate signals.</p>
+                        <button type="button" class="home-feature-link" data-jump-ws="bitwise" data-jump-panel="bitwise-lab">Open</button>
+                    </article>
+
+                    <article class="home-feature-card" data-jump-ws="creative" data-jump-panel="creative-source-panel">
+                        <div class="home-feature-top">
+                            <span class="home-feature-icon">✨</span>
+                            <span class="home-feature-tag">Creative Studio</span>
+                        </div>
+                        <h4>Creative Source Inspector</h4>
+                        <p>Edit numbers or text right inside Creative Studio, swap bases 2&ndash;62, choose Entered Number
+                            vs. Target Base output, and watch the live token strip drive art and sound.</p>
+                        <button type="button" class="home-feature-link" data-jump-ws="creative" data-jump-panel="creative-source-panel">Open</button>
+                    </article>
+
+                    <article class="home-feature-card" data-jump-ws="creative" data-jump-panel="art">
+                        <div class="home-feature-top">
+                            <span class="home-feature-icon">🎨</span>
+                            <span class="home-feature-tag">Creative Studio</span>
+                        </div>
+                        <h4>Symmetric Math Mandala</h4>
+                        <p>Map each digit or token of your active sequence to concentric geometric rings, rotational
+                            symmetry folds, and neon color palettes on an HTML5 canvas with PNG export.</p>
+                        <button type="button" class="home-feature-link" data-jump-ws="creative" data-jump-panel="art">Open</button>
+                    </article>
+
+                    <article class="home-feature-card" data-jump-ws="creative" data-jump-panel="audio">
+                        <div class="home-feature-top">
+                            <span class="home-feature-icon">🎵</span>
+                            <span class="home-feature-tag">Creative Studio</span>
+                        </div>
+                        <h4>Audio-Symmetry Synth</h4>
+                        <p>Hear symmetry through the Web Audio API across Sine, Triangle, Sawtooth, and Square
+                            waveforms with an animated 8-bar visualizer&mdash;true palindromes sound identical forwards and backwards.</p>
+                        <button type="button" class="home-feature-link" data-jump-ws="creative" data-jump-panel="audio">Open</button>
+                    </article>
+
+                    <article class="home-feature-card" data-jump-ws="all" data-jump-panel="controls">
+                        <div class="home-feature-top">
+                            <span class="home-feature-icon">🔗</span>
+                            <span class="home-feature-tag">All Panels &amp; Tools</span>
+                        </div>
+                        <h4>All Panels, Randomizer &amp; Share</h4>
+                        <p>View every tool in one unified workspace, generate instant numeric or phrase symmetries with
+                            <strong>Random Palindrome</strong>, and copy deep <strong>Share Link</strong> URLs preserving your exact setup.</p>
+                        <button type="button" class="home-feature-link" data-jump-ws="all" data-jump-panel="controls">Open</button>
                     </article>
                 </div>
             </div>
@@ -224,24 +271,34 @@
             <!-- Interactive Classic Symmetry Starters -->
             <div class="home-examples-strip">
                 <div class="home-examples-copy">
-                    <h4>Try a Classic Symmetry</h4>
-                    <p>Load an iconic palindrome directly into the workbench:</p>
+                    <h4>Launch a Live Experiment</h4>
+                    <p>Load an iconic symmetry, prime, bitwise mask, or sonic pattern directly into its workspace:</p>
                 </div>
                 <div class="home-examples-actions">
-                    <button type="button" class="home-preset-pill" data-preset-mode="number" data-preset-val="585"
-                        data-preset-in="10" data-preset-out="2">
-                        <span class="preset-main">585<sub>10</sub> &rarr; 1001001001<sub>2</sub></span>
-                        <span class="preset-tag">Dual-Base Palindrome</span>
+                    <button type="button" class="home-preset-pill" data-preset-mode="number" data-preset-val="313"
+                        data-preset-in="10" data-preset-out="2" data-preset-ws="numbers">
+                        <span class="preset-main">313<sub>10</sub> &rarr; 100111001<sub>2</sub></span>
+                        <span class="preset-tag">Palindromic Prime &bull; Numbers</span>
                     </button>
-                    <button type="button" class="home-preset-pill" data-preset-mode="number" data-preset-val="12B21"
-                        data-preset-in="16" data-preset-out="10">
-                        <span class="preset-main">12B21<sub>16</sub> &rarr; 76577<sub>10</sub></span>
-                        <span class="preset-tag">Hexadecimal Mirror</span>
+                    <button type="button" class="home-preset-pill" data-preset-mode="number" data-preset-val="585"
+                        data-preset-in="10" data-preset-out="2" data-preset-ws="numbers">
+                        <span class="preset-main">585<sub>10</sub> &rarr; 1001001001<sub>2</sub></span>
+                        <span class="preset-tag">Dual-Base Classic &bull; Numbers</span>
+                    </button>
+                    <button type="button" class="home-preset-pill" data-preset-mode="bitwise" data-preset-a="170"
+                        data-preset-b="85" data-preset-op="XOR" data-preset-ws="bitwise">
+                        <span class="preset-main">170 &oplus; 85 = 255</span>
+                        <span class="preset-tag">Alternating Mask &bull; Bitwise Lab</span>
+                    </button>
+                    <button type="button" class="home-preset-pill" data-preset-mode="number" data-preset-val="123454321"
+                        data-preset-in="10" data-preset-out="16" data-preset-ws="creative">
+                        <span class="preset-main">123454321<sub>10</sub></span>
+                        <span class="preset-tag">Mandala &amp; Synth &bull; Creative</span>
                     </button>
                     <button type="button" class="home-preset-pill" data-preset-mode="text"
-                        data-preset-val="A man, a plan, a canal: Panama!" data-preset-unit="char">
+                        data-preset-val="A man, a plan, a canal: Panama!" data-preset-unit="char" data-preset-ws="all">
                         <span class="preset-main">&ldquo;A man, a plan, a canal: Panama!&rdquo;</span>
-                        <span class="preset-tag">Natural Language</span>
+                        <span class="preset-tag">Natural Language &bull; All Panels</span>
                     </button>
                 </div>
             </div>
@@ -832,7 +889,7 @@
                 <h2><span class="icon">🎵</span> Audio-Symmetry Synth</h2>
                 <div class="panel-header-actions">
                     <div class="synth-controls">
-                        <button id="play-btn" class="btn btn-primary btn-sm">▶ Play Symmetry</button>
+                        <button id="play-btn" class="btn btn-primary btn-sm">▶ Play</button>
                         <button id="stop-btn" class="btn btn-danger btn-sm" disabled>■ Stop</button>
                     </div>
                     <div class="panel-info-wrap">
@@ -847,36 +904,70 @@
                         </button>
                         <div class="panel-about" id="about-audio" role="tooltip">
                             <span class="panel-about-title">Audio-Symmetry Synth</span>
-                            <p class="panel-about-text">Translates each active token into a musical pitch using the Web Audio API.
-                                True palindromes produce identical melodies and harmonies whether played forwards or backwards;
-                                choose between Sine, Triangle, Sawtooth, and Square waveforms.</p>
+                            <p class="panel-about-text">Translates each active token into a musical pitch and harmonic chord
+                                using the Web Audio API. Switch waveforms, musical scales, playback direction, or input modes
+                                live&mdash;true palindromes produce identical melodies and harmonies forwards and backwards.</p>
                         </div>
                     </div>
                 </div>
             </div>
             <div class="creative-sub-caption" id="audio-source-caption">Synthesizing for: —</div>
-            <p class="panel-desc">Hear the symmetry of the tokens/digits. Palindromes generate identical chord
-                progressions and melodies forwards and backwards.</p>
             <div class="synth-display">
-                <div class="waveform-bar" id="audio-visualizer-bar">
-                    <div class="bar"></div>
-                    <div class="bar"></div>
-                    <div class="bar"></div>
-                    <div class="bar"></div>
-                    <div class="bar"></div>
-                    <div class="bar"></div>
-                    <div class="bar"></div>
-                    <div class="bar"></div>
+                <div class="synth-stage">
+                    <div class="waveform-bar" id="audio-visualizer-bar">
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                    </div>
+                    <div class="synth-now-playing" id="synth-now-playing" aria-live="polite">
+                        <span class="synth-np-note" id="synth-np-note">Ready</span>
+                        <span class="synth-np-meta" id="synth-np-meta">Press Play to hear symmetry</span>
+                    </div>
                 </div>
-                <div class="oscillator-controls">
-                    <label>Waveform:
+                <div class="synth-controls-grid">
+                    <label class="synth-field">
+                        <span>Waveform</span>
                         <select id="synth-wave">
-                            <option value="sine">Sine (Mellow)</option>
-                            <option value="triangle" selected>Triangle (Soft)</option>
-                            <option value="sawtooth">Sawtooth (Bright)</option>
-                            <option value="square">Square (Retro)</option>
+                            <option value="sine">Sine (Mellow Bell)</option>
+                            <option value="triangle" selected>Triangle (Soft Pad)</option>
+                            <option value="sawtooth">Sawtooth (Bright Lead)</option>
+                            <option value="square">Square (Retro 8-Bit)</option>
                         </select>
                     </label>
+                    <label class="synth-field">
+                        <span>Scale / Mode</span>
+                        <select id="synth-scale">
+                            <option value="pentatonic" selected>Pentatonic (Lush)</option>
+                            <option value="major">Ionian (Major)</option>
+                            <option value="minor">Aeolian (Minor)</option>
+                            <option value="dorian">Dorian (Cosmic)</option>
+                            <option value="harmonic">Harmonic Minor</option>
+                            <option value="whole">Whole Tone (Symmetric)</option>
+                        </select>
+                    </label>
+                    <label class="synth-field">
+                        <span>Direction</span>
+                        <select id="synth-direction">
+                            <option value="forward" selected>Forward &rarr;</option>
+                            <option value="reverse">&larr; Reverse</option>
+                            <option value="echo">&harr; Mirror Echo</option>
+                        </select>
+                    </label>
+                    <div class="synth-field synth-tempo-field">
+                        <div class="synth-tempo-top">
+                            <label for="synth-tempo">Tempo <strong id="synth-tempo-val">140 BPM</strong></label>
+                            <label class="synth-chord-toggle">
+                                <input type="checkbox" id="synth-chords" checked>
+                                <span>Chords</span>
+                            </label>
+                        </div>
+                        <input type="range" id="synth-tempo" min="80" max="240" step="5" value="140">
+                    </div>
                 </div>
             </div>
         </section>

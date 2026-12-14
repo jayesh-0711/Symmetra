@@ -37,6 +37,8 @@ const state = {
     isPlayMode: false,
     audioTimeout: null,
     audioContext: null,
+    audioMasterGain: null,
+    audioSessionId: 0,
     mandalaRotation: 0,
     animationFrameId: null
 };
@@ -131,6 +133,13 @@ const dom = {
     playAudioBtn: document.getElementById("play-btn"),
     stopAudioBtn: document.getElementById("stop-btn"),
     synthWaveSelect: document.getElementById("synth-wave"),
+    synthScaleSelect: document.getElementById("synth-scale"),
+    synthDirectionSelect: document.getElementById("synth-direction"),
+    synthTempoRange: document.getElementById("synth-tempo"),
+    synthTempoVal: document.getElementById("synth-tempo-val"),
+    synthChordsToggle: document.getElementById("synth-chords"),
+    synthNpNote: document.getElementById("synth-np-note"),
+    synthNpMeta: document.getElementById("synth-np-meta"),
     audioVisualizerBar: document.getElementById("audio-visualizer-bar")
 };
 
@@ -280,9 +289,31 @@ function bindEvents() {
         });
     }
 
+    const homeSurpriseBtn = document.getElementById("home-surprise-btn");
+    if (homeSurpriseBtn) {
+        homeSurpriseBtn.addEventListener("click", generateRandomPalindrome);
+    }
+
+    initHomeOrbitShowcase();
+
     document.querySelectorAll(".home-preset-pill").forEach(btn => {
         btn.addEventListener("click", () => {
-            const presetMode = btn.dataset.presetMode === "text" ? "text" : "number";
+            const presetMode = btn.dataset.presetMode || "number";
+            const targetWs = btn.dataset.presetWs || "all";
+            if (presetMode === "bitwise") {
+                const bitA = document.getElementById("bit-a-input");
+                const bitB = document.getElementById("bit-b-input");
+                const bitOp = document.getElementById("bit-op-select");
+                if (bitA && bitB && bitOp) {
+                    bitA.value = btn.dataset.presetA || "170";
+                    bitB.value = btn.dataset.presetB || "85";
+                    bitOp.value = btn.dataset.presetOp || "XOR";
+                    handleBitwiseOpChange();
+                }
+                switchWorkspace("bitwise");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+                return;
+            }
             if (presetMode === "text") {
                 setMode("text", false);
                 dom.textInput.value = btn.dataset.presetVal || "";
@@ -293,7 +324,7 @@ function bindEvents() {
                 setBaseSelectors(dom.inputBaseSelect, dom.inputCustomBase, clampBase(btn.dataset.presetIn, 10));
                 setBaseSelectors(dom.outputBaseSelect, dom.outputCustomBase, clampBase(btn.dataset.presetOut, 10));
             }
-            switchWorkspace("all");
+            switchWorkspace(targetWs);
             updateApp();
             window.scrollTo({ top: 0, behavior: "smooth" });
         });
@@ -378,6 +409,11 @@ function bindEvents() {
     dom.downloadArtBtn.addEventListener("click", downloadMandala);
     dom.playAudioBtn.addEventListener("click", playAudioSymmetry);
     dom.stopAudioBtn.addEventListener("click", stopAudioSymmetry);
+    if (dom.synthTempoRange && dom.synthTempoVal) {
+        dom.synthTempoRange.addEventListener("input", () => {
+            dom.synthTempoVal.textContent = `${dom.synthTempoRange.value} BPM`;
+        });
+    }
 
     // Creative Source Inspector
     dom.creativeModeNumber.addEventListener("click", () => setMode("number"));
@@ -435,6 +471,71 @@ function bindEvents() {
             drawSymmetryArches(state.activeTokens);
         });
     }
+}
+
+// --- Home Hero Live Orbit Showcase ---
+
+function initHomeOrbitShowcase() {
+    const core = document.getElementById("home-orbit-core");
+    const codeEl = document.getElementById("home-orbit-code");
+    const subEl = document.getElementById("home-orbit-sub");
+    const tagEl = document.getElementById("home-orbit-tag");
+    if (!core || !codeEl || !subEl) return;
+
+    const slides = [
+        { val: "12B21", inBase: 16, outVal: "76577", outBase: 10, label: "Hex Mirror · Inspect" },
+        { val: "313", inBase: 10, outVal: "100111001", outBase: 2, label: "Dual Palprime · Inspect" },
+        { val: "585", inBase: 10, outVal: "1001001001", outBase: 2, label: "Dual-Base · Inspect" },
+        { val: "73", inBase: 10, outVal: "1001001", outBase: 2, label: "Sheldon Prime · Inspect" },
+        { val: "ABA", inBase: 16, outVal: "2746", outBase: 10, label: "Hex Palindrome · Inspect" }
+    ];
+
+    let idx = 0;
+    let paused = false;
+
+    const renderSlide = (slide) => {
+        codeEl.textContent = "";
+        codeEl.appendChild(document.createTextNode(slide.val));
+        const inSub = document.createElement("sub");
+        inSub.textContent = String(slide.inBase);
+        codeEl.appendChild(inSub);
+
+        subEl.textContent = "";
+        subEl.appendChild(document.createTextNode(slide.outVal));
+        const outSub = document.createElement("sub");
+        outSub.textContent = String(slide.outBase);
+        subEl.appendChild(outSub);
+
+        if (tagEl) tagEl.textContent = slide.label;
+    };
+
+    renderSlide(slides[0]);
+
+    core.addEventListener("mouseenter", () => { paused = true; });
+    core.addEventListener("mouseleave", () => { paused = false; });
+    core.addEventListener("focus", () => { paused = true; });
+    core.addEventListener("blur", () => { paused = false; });
+
+    core.addEventListener("click", () => {
+        const active = slides[idx];
+        setMode("number", false);
+        dom.numInput.value = active.val;
+        setBaseSelectors(dom.inputBaseSelect, dom.inputCustomBase, active.inBase);
+        setBaseSelectors(dom.outputBaseSelect, dom.outputCustomBase, active.outBase);
+        switchWorkspace("numbers");
+        updateApp();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    setInterval(() => {
+        if (paused || state.workspace !== "home") return;
+        core.classList.add("orbit-switching");
+        setTimeout(() => {
+            idx = (idx + 1) % slides.length;
+            renderSlide(slides[idx]);
+            core.classList.remove("orbit-switching");
+        }, 220);
+    }, 3600);
 }
 
 // --- Workspace & Mode Management ---
@@ -1357,7 +1458,9 @@ function startMandalaAnimation() {
     function animate() {
         state.animationFrameId = null;
         if (!shouldAnimate()) return;
-        const speed = parseInt(dom.mandalaSpeed.value, 10) / 10000;
+        const rawSpeed = Math.max(0, parseInt(dom.mandalaSpeed.value, 10) || 0);
+        const maxSpeed = Math.max(1, parseInt(dom.mandalaSpeed.max, 10) || 50);
+        const speed = rawSpeed === 0 ? 0 : Math.pow(rawSpeed / maxSpeed, 1.7) * 0.06;
         state.mandalaRotation += speed;
         drawMandala();
         scheduleNextFrame();
@@ -1400,110 +1503,219 @@ function downloadMandala() {
 
 // --- Audio-Symmetry Web Audio Synthesizer ---
 
-function playAudioSymmetry() {
-    if (state.isPlayMode) return;
-    const { tokens } = getCreativeSequence();
-    if (!tokens.length) return;
+const SYNTH_SCALES = Object.freeze({
+    pentatonic: [0, 2, 4, 7, 9],
+    major: [0, 2, 4, 5, 7, 9, 11],
+    minor: [0, 2, 3, 5, 7, 8, 10],
+    dorian: [0, 2, 3, 5, 7, 9, 10],
+    harmonic: [0, 2, 3, 5, 7, 8, 11],
+    whole: [0, 2, 4, 6, 8, 10]
+});
 
-    if (!state.audioContext) {
-        state.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+const NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+
+function buildSynthScale(scaleKey, count = 15, baseMidi = 48) {
+    const intervals = SYNTH_SCALES[scaleKey] || SYNTH_SCALES.pentatonic;
+    const notes = [];
+    for (let i = 0; i < count; i++) {
+        const octave = Math.floor(i / intervals.length);
+        const semitone = intervals[i % intervals.length];
+        const midi = baseMidi + octave * 12 + semitone;
+        const freq = 440 * Math.pow(2, (midi - 69) / 12);
+        const name = `${NOTE_NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`;
+        notes.push({ freq, name, midi });
     }
-    const ctx = state.audioContext;
-    if (ctx.state === "suspended") ctx.resume();
-
-    state.isPlayMode = true;
-    dom.playAudioBtn.disabled = true;
-    dom.stopAudioBtn.disabled = false;
-    dom.audioVisualizerBar.classList.add("playing");
-
-    const len = tokens.length;
-    let index = 0;
-    let repeatCount = 0;
-    const noteDuration = 0.42;
-    const intervalMs = noteDuration * 1000;
-    const rawWave = dom.synthWaveSelect.value;
-    const waveType = ALLOWED_WAVE_TYPES.has(rawWave) ? rawWave : "triangle";
-
-    const baseFreqs = [
-        130.81, 146.83, 164.81, 196.0, 220.0,
-        261.63, 293.66, 329.63, 392.0, 440.0,
-        523.25, 587.33, 659.25, 783.99, 880.0
-    ];
-
-    function playNextNote() {
-        if (!state.isPlayMode) return;
-        if (index >= len) {
-            repeatCount++;
-            if (repeatCount >= 4) {
-                stopAudioSymmetry();
-                return;
-            }
-            index = 0;
-        }
-
-        document.querySelectorAll(".digit-card").forEach(c => {
-            c.style.transform = "scale(1)";
-            if (c.classList.contains("matching")) {
-                c.style.borderColor = "var(--neon-emerald)";
-            } else if (c.classList.contains("mismatching")) {
-                c.style.borderColor = "var(--neon-pink)";
-            } else {
-                c.style.borderColor = "";
-            }
-        });
-
-        const currentCard = document.getElementById(`digit-idx-${index}`);
-        if (currentCard) {
-            currentCard.style.transform = "scale(1.18) translateY(-5px)";
-            currentCard.style.borderColor = "var(--neon-cyan)";
-        }
-
-        document.querySelectorAll(".creative-tok-pill.playing").forEach(p => p.classList.remove("playing"));
-        const currentPill = document.getElementById(`creative-tok-${index}`);
-        if (currentPill) {
-            currentPill.classList.add("playing");
-        }
-
-        const digitVal = tokenToNumericValue(tokens[index]);
-        const frequency = baseFreqs[digitVal % baseFreqs.length];
-
-        const osc = ctx.createOscillator();
-        const gainNode = ctx.createGain();
-        const filterNode = ctx.createBiquadFilter();
-
-        osc.type = waveType;
-        osc.frequency.value = frequency;
-
-        filterNode.type = "lowpass";
-        filterNode.frequency.setValueAtTime(800, ctx.currentTime);
-        filterNode.frequency.exponentialRampToValueAtTime(1500, ctx.currentTime + noteDuration);
-
-        gainNode.gain.setValueAtTime(0, ctx.currentTime);
-        gainNode.gain.linearRampToValueAtTime(0.2, ctx.currentTime + 0.05);
-        gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + noteDuration);
-
-        osc.connect(filterNode);
-        filterNode.connect(gainNode);
-        gainNode.connect(ctx.destination);
-
-        osc.start();
-        osc.stop(ctx.currentTime + noteDuration);
-
-        index++;
-        state.audioTimeout = setTimeout(playNextNote, intervalMs);
-    }
-
-    playNextNote();
+    return notes;
 }
 
-function stopAudioSymmetry() {
-    state.isPlayMode = false;
-    clearTimeout(state.audioTimeout);
-    dom.playAudioBtn.disabled = false;
-    dom.stopAudioBtn.disabled = true;
-    dom.audioVisualizerBar.classList.remove("playing");
+function getSynthBus(ctx) {
+    if (state.audioMasterGain && state.audioMasterGain.context === ctx) {
+        return state.audioMasterGain;
+    }
 
-    document.querySelectorAll(".creative-tok-pill.playing").forEach(p => p.classList.remove("playing"));
+    const masterGain = ctx.createGain();
+    masterGain.gain.value = 0.85;
+
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -16;
+    compressor.knee.value = 18;
+    compressor.ratio.value = 4;
+    compressor.attack.value = 0.005;
+    compressor.release.value = 0.15;
+
+    // Subtle studio delay bus so notes bloom naturally
+    const delay = ctx.createDelay(0.5);
+    delay.delayTime.value = 0.18;
+    const feedback = ctx.createGain();
+    feedback.gain.value = 0.2;
+    const wetGain = ctx.createGain();
+    wetGain.gain.value = 0.16;
+
+    masterGain.connect(compressor);
+    masterGain.connect(delay);
+    delay.connect(feedback);
+    feedback.connect(delay);
+    delay.connect(wetGain);
+    wetGain.connect(compressor);
+    compressor.connect(ctx.destination);
+
+    state.audioMasterGain = masterGain;
+    return masterGain;
+}
+
+function mapTokenToScaleIndex(token, seq, scaleLen) {
+    if (!token) return 0;
+    const isBinary = seq.base === 2 || (seq.tokens.length > 0 && seq.tokens.every(t => t === "0" || t === "1"));
+    if (isBinary) {
+        return token === "1" ? Math.min(scaleLen - 1, 7) : 2;
+    }
+    if (seq.sourceKind === "text" && dom.textUnitSelect && dom.textUnitSelect.value === "word") {
+        let hash = 0;
+        for (let i = 0; i < token.length; i++) {
+            hash = (hash * 31 + token.charCodeAt(i)) % 997;
+        }
+        return (hash + token.length) % scaleLen;
+    }
+    return tokenToNumericValue(token) % scaleLen;
+}
+
+function triggerSynthVoice(ctx, bus, opts) {
+    const { freq, waveType, durationSec, isWordMode, harmonyFreq, isMatch } = opts;
+    const now = ctx.currentTime;
+
+    const noteGain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+
+    const oscillators = [];
+
+    if (waveType === "sawtooth") {
+        // Dual detuned sawtooth lead with expressive resonant filter sweep
+        [-7, 7].forEach(detune => {
+            const osc = ctx.createOscillator();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(freq, now);
+            osc.detune.setValueAtTime(detune, now);
+            osc.connect(filter);
+            oscillators.push(osc);
+        });
+        filter.Q.setValueAtTime(3.0, now);
+        filter.frequency.setValueAtTime(Math.max(950, freq * 2.2), now);
+        filter.frequency.exponentialRampToValueAtTime(Math.min(5200, freq * 7.5), now + Math.min(0.09, durationSec * 0.25));
+        filter.frequency.exponentialRampToValueAtTime(Math.max(1200, freq * 2.8), now + durationSec);
+
+        noteGain.gain.setValueAtTime(0.0001, now);
+        noteGain.gain.linearRampToValueAtTime(0.14, now + 0.015);
+        noteGain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
+    } else if (waveType === "square") {
+        // Crisp 8-bit chiptune square with fast transient & open top end
+        const osc = ctx.createOscillator();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(freq, now);
+        osc.connect(filter);
+        oscillators.push(osc);
+
+        filter.Q.setValueAtTime(1.4, now);
+        filter.frequency.setValueAtTime(5200, now);
+        filter.frequency.exponentialRampToValueAtTime(2400, now + durationSec);
+
+        noteGain.gain.setValueAtTime(0.0001, now);
+        noteGain.gain.linearRampToValueAtTime(0.13, now + 0.006);
+        noteGain.gain.exponentialRampToValueAtTime(0.06, now + durationSec * 0.45);
+        noteGain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
+    } else if (waveType === "sine") {
+        // Mellow electric chime: pure fundamental + soft octave shimmer
+        const osc = ctx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        osc.connect(filter);
+        oscillators.push(osc);
+
+        const shimmerOsc = ctx.createOscillator();
+        const shimmerGain = ctx.createGain();
+        shimmerOsc.type = "sine";
+        shimmerOsc.frequency.setValueAtTime(freq * 2, now);
+        shimmerGain.gain.setValueAtTime(0.18, now);
+        shimmerGain.gain.exponentialRampToValueAtTime(0.01, now + durationSec * 0.6);
+        shimmerOsc.connect(shimmerGain);
+        shimmerGain.connect(filter);
+        oscillators.push(shimmerOsc);
+
+        filter.Q.setValueAtTime(0.7, now);
+        filter.frequency.setValueAtTime(4200, now);
+
+        noteGain.gain.setValueAtTime(0.0001, now);
+        noteGain.gain.linearRampToValueAtTime(0.24, now + 0.014);
+        noteGain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
+    } else {
+        // Triangle soft pad/flute
+        const osc = ctx.createOscillator();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+        osc.connect(filter);
+        oscillators.push(osc);
+
+        filter.Q.setValueAtTime(1.1, now);
+        filter.frequency.setValueAtTime(1400, now);
+        filter.frequency.exponentialRampToValueAtTime(2900, now + durationSec * 0.7);
+
+        noteGain.gain.setValueAtTime(0.0001, now);
+        noteGain.gain.linearRampToValueAtTime(isWordMode ? 0.25 : 0.22, now + 0.028);
+        noteGain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
+    }
+
+    filter.connect(noteGain);
+    noteGain.connect(bus);
+
+    // Optional symmetric harmony voice (consonant fifth when mirror-matched, tense color on mismatch)
+    if (harmonyFreq) {
+        const harmOsc = ctx.createOscillator();
+        const harmGain = ctx.createGain();
+        harmOsc.type = waveType === "square" ? "triangle" : "sine";
+        harmOsc.frequency.setValueAtTime(harmonyFreq, now);
+        harmGain.gain.setValueAtTime(0.0001, now);
+        harmGain.gain.linearRampToValueAtTime(isMatch ? 0.085 : 0.05, now + 0.02);
+        harmGain.gain.exponentialRampToValueAtTime(0.0006, now + durationSec * 0.95);
+        harmOsc.connect(harmGain);
+        harmGain.connect(bus);
+        oscillators.push(harmOsc);
+    }
+
+    oscillators.forEach(osc => {
+        osc.start(now);
+        osc.stop(now + durationSec + 0.02);
+    });
+}
+
+function updateAudioVisualizerBars(scaleIdx, scaleLen, isMatch, waveType) {
+    if (!dom.audioVisualizerBar) return;
+    const bars = dom.audioVisualizerBar.querySelectorAll(".bar");
+    if (!bars.length) return;
+
+    const center = (scaleIdx / Math.max(1, scaleLen - 1)) * (bars.length - 1);
+    const waveEnergy = waveType === "sawtooth" || waveType === "square" ? 1.0 : 0.84;
+
+    bars.forEach((bar, idx) => {
+        const dist = Math.abs(idx - center);
+        const height = Math.max(10, Math.round((46 - dist * 6.5) * waveEnergy));
+        bar.style.height = `${height}px`;
+        if (!isMatch) {
+            bar.style.backgroundColor = idx % 2 === 0 ? "var(--neon-pink)" : "var(--neon-purple)";
+        } else {
+            bar.style.backgroundColor = idx % 2 === 0 ? "var(--neon-cyan)" : "var(--neon-emerald)";
+        }
+    });
+}
+
+function resetAudioVisualizerBars() {
+    if (!dom.audioVisualizerBar) return;
+    dom.audioVisualizerBar.querySelectorAll(".bar").forEach(bar => {
+        bar.style.height = "";
+        bar.style.backgroundColor = "";
+    });
+}
+
+function resetDigitCardHighlights() {
     document.querySelectorAll(".digit-card").forEach(c => {
         c.style.transform = "scale(1)";
         if (c.classList.contains("matching")) {
@@ -1514,6 +1726,141 @@ function stopAudioSymmetry() {
             c.style.borderColor = "";
         }
     });
+}
+
+function getPlaybackStepOrder(len, direction) {
+    const forward = [];
+    for (let i = 0; i < len; i++) forward.push(i);
+    if (direction === "reverse") return forward.slice().reverse();
+    if (direction === "echo" && len > 1) return forward.concat(forward.slice().reverse());
+    return forward;
+}
+
+function playAudioSymmetry() {
+    if (state.isPlayMode) return;
+    const initialSeq = getCreativeSequence();
+    if (!initialSeq.tokens.length) return;
+
+    if (!state.audioContext) {
+        state.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    const ctx = state.audioContext;
+    if (ctx.state === "suspended") ctx.resume();
+
+    const bus = getSynthBus(ctx);
+    const sessionId = ++state.audioSessionId;
+
+    state.isPlayMode = true;
+    dom.playAudioBtn.disabled = true;
+    dom.stopAudioBtn.disabled = false;
+    dom.audioVisualizerBar.classList.add("playing");
+
+    let stepCursor = 0;
+    let repeatCount = 0;
+
+    function playNextNote() {
+        if (!state.isPlayMode || state.audioSessionId !== sessionId) return;
+
+        const seq = getCreativeSequence();
+        const tokens = seq.tokens;
+        const len = tokens.length;
+        if (!len) {
+            stopAudioSymmetry();
+            return;
+        }
+
+        const direction = dom.synthDirectionSelect ? dom.synthDirectionSelect.value : "forward";
+        const stepOrder = getPlaybackStepOrder(len, direction);
+
+        if (stepCursor >= stepOrder.length) {
+            repeatCount++;
+            if (repeatCount >= 4) {
+                stopAudioSymmetry();
+                return;
+            }
+            stepCursor = 0;
+        }
+
+        const pos = stepOrder[stepCursor];
+        const token = tokens[pos];
+        const mirrorPos = len - 1 - pos;
+        const isMatch = token === tokens[mirrorPos];
+        const isWordMode = seq.sourceKind === "text" && dom.textUnitSelect && dom.textUnitSelect.value === "word";
+
+        const rawWave = dom.synthWaveSelect ? dom.synthWaveSelect.value : "triangle";
+        const waveType = ALLOWED_WAVE_TYPES.has(rawWave) ? rawWave : "triangle";
+        const scaleKey = dom.synthScaleSelect ? dom.synthScaleSelect.value : "pentatonic";
+        const scaleNotes = buildSynthScale(scaleKey);
+        const bpm = Math.max(80, Math.min(240, Number(dom.synthTempoRange ? dom.synthTempoRange.value : 140) || 140));
+        const intervalMs = Math.round((60 / bpm) * 1000);
+        const noteDuration = Math.max(0.18, (intervalMs / 1000) * 0.94);
+
+        const scaleIdx = mapTokenToScaleIndex(token, seq, scaleNotes.length);
+        const note = scaleNotes[scaleIdx];
+        const chordsEnabled = dom.synthChordsToggle ? dom.synthChordsToggle.checked : true;
+
+        let harmonyFreq = null;
+        if (chordsEnabled) {
+            harmonyFreq = isMatch
+                ? scaleNotes[Math.min(scaleNotes.length - 1, (scaleIdx + 4) % scaleNotes.length)].freq
+                : note.freq * 1.4142;
+        }
+
+        resetDigitCardHighlights();
+        const currentCard = document.getElementById(`digit-idx-${pos}`);
+        if (currentCard) {
+            currentCard.style.transform = "scale(1.18) translateY(-5px)";
+            currentCard.style.borderColor = "var(--neon-cyan)";
+        }
+
+        document.querySelectorAll(".creative-tok-pill.playing").forEach(p => p.classList.remove("playing"));
+        const currentPill = document.getElementById(`creative-tok-${pos}`);
+        if (currentPill) {
+            currentPill.classList.add("playing");
+        }
+
+        triggerSynthVoice(ctx, bus, {
+            freq: note.freq,
+            waveType,
+            durationSec: noteDuration,
+            isWordMode,
+            harmonyFreq,
+            isMatch
+        });
+
+        updateAudioVisualizerBars(scaleIdx, scaleNotes.length, isMatch, waveType);
+
+        if (dom.synthNpNote && dom.synthNpMeta) {
+            const shortTok = token.length > 10 ? token.slice(0, 10) + "…" : token;
+            dom.synthNpNote.textContent = `${note.name} (${note.freq.toFixed(1)} Hz) • "${shortTok}"`;
+            dom.synthNpMeta.textContent = `Step ${pos + 1}/${len} • ${isMatch ? "Mirror Match" : "Mismatch"}`;
+            dom.synthNpMeta.className = `synth-np-meta ${isMatch ? "is-match" : "is-mismatch"}`;
+        }
+
+        stepCursor++;
+        state.audioTimeout = setTimeout(playNextNote, intervalMs);
+    }
+
+    playNextNote();
+}
+
+function stopAudioSymmetry() {
+    state.isPlayMode = false;
+    state.audioSessionId++;
+    clearTimeout(state.audioTimeout);
+    dom.playAudioBtn.disabled = false;
+    dom.stopAudioBtn.disabled = true;
+    dom.audioVisualizerBar.classList.remove("playing");
+    resetAudioVisualizerBars();
+
+    if (dom.synthNpNote && dom.synthNpMeta) {
+        dom.synthNpNote.textContent = "Ready";
+        dom.synthNpMeta.textContent = "Press Play to hear symmetry";
+        dom.synthNpMeta.className = "synth-np-meta";
+    }
+
+    document.querySelectorAll(".creative-tok-pill.playing").forEach(p => p.classList.remove("playing"));
+    resetDigitCardHighlights();
 }
 
 // --- INTERACTIVE BITWISE LABORATORY ---
