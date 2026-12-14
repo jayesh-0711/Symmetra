@@ -31,7 +31,7 @@ const ALLOWED_WAVE_TYPES = new Set(["sine", "triangle", "sawtooth", "square"]);
 // Application State
 const state = {
     mode: "number", // "number" | "text"
-    workspace: "all", // "all" | "numbers" | "text" | "batch" | "bitwise" | "creative"
+    workspace: "home", // "home" | "all" | "numbers" | "text" | "batch" | "bitwise" | "creative"
     inputValue: "12B21",
     inputBase: 16,
     outputBase: 10,
@@ -45,6 +45,7 @@ const state = {
     batchResults: [],
     batchFilter: "all",
     // Audio & Mandala
+    creativeNumberSource: "input", // "input" | "target" (used in Creative Studio number mode)
     isPlayMode: false,
     audioTimeout: null,
     audioContext: null,
@@ -128,6 +129,14 @@ const dom = {
     creativeInputLabel: document.getElementById("creative-input-label"),
     creativeLiveInput: document.getElementById("creative-live-input"),
     creativeEditFullBtn: document.getElementById("creative-edit-full-btn"),
+    creativeBaseControls: document.getElementById("creative-base-controls"),
+    creativeInputBaseSelect: document.getElementById("creative-input-base"),
+    creativeInputCustomBase: document.getElementById("creative-input-custom-base"),
+    creativeOutputBaseSelect: document.getElementById("creative-output-base"),
+    creativeOutputCustomBase: document.getElementById("creative-output-custom-base"),
+    creativeSwapBasesBtn: document.getElementById("creative-swap-bases-btn"),
+    creativeSourceInputBtn: document.getElementById("creative-source-input-btn"),
+    creativeSourceTargetBtn: document.getElementById("creative-source-target-btn"),
     creativeConversionInfo: document.getElementById("creative-conversion-info"),
     creativeTokenStrip: document.getElementById("creative-token-strip"),
     artSourceCaption: document.getElementById("art-source-caption"),
@@ -270,15 +279,52 @@ function bindEvents() {
     // Workspace Tabs
     dom.wsTabs.forEach(tab => {
         tab.addEventListener("click", () => {
-            const ws = tab.dataset.ws;
-            state.workspace = ws;
-            dom.wsTabs.forEach(t => t.classList.toggle("active", t === tab));
-            if (ws === "text" && state.mode !== "text") {
-                setMode("text", false);
-            } else if (ws === "numbers" && state.mode !== "number") {
-                setMode("number", false);
+            switchWorkspace(tab.dataset.ws);
+        });
+    });
+
+    // Home Page Workspace & Specific Panel Jumps
+    const homeSection = document.getElementById("home-section");
+    if (homeSection) {
+        homeSection.addEventListener("click", e => {
+            const target = e.target.closest("[data-jump-ws]");
+            if (!target) return;
+            const ws = target.dataset.jumpWs;
+            const panelId = target.dataset.jumpPanel;
+            switchWorkspace(ws);
+            if (panelId) {
+                const panelEl = document.getElementById(panelId);
+                if (panelEl && !panelEl.classList.contains("hidden")) {
+                    setTimeout(() => {
+                        panelEl.scrollIntoView({ behavior: "smooth", block: "center" });
+                        panelEl.classList.remove("panel-focus-pulse");
+                        void panelEl.offsetWidth;
+                        panelEl.classList.add("panel-focus-pulse");
+                        setTimeout(() => panelEl.classList.remove("panel-focus-pulse"), 1550);
+                    }, 50);
+                    return;
+                }
             }
-            applyWorkspaceVisibility();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+    }
+
+    document.querySelectorAll(".home-preset-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const presetMode = btn.dataset.presetMode === "text" ? "text" : "number";
+            if (presetMode === "text") {
+                setMode("text", false);
+                dom.textInput.value = btn.dataset.presetVal || "";
+                dom.textUnitSelect.value = btn.dataset.presetUnit || "char";
+            } else {
+                setMode("number", false);
+                dom.numInput.value = btn.dataset.presetVal || "0";
+                setBaseSelectors(dom.inputBaseSelect, dom.inputCustomBase, clampBase(btn.dataset.presetIn, 10));
+                setBaseSelectors(dom.outputBaseSelect, dom.outputCustomBase, clampBase(btn.dataset.presetOut, 10));
+            }
+            switchWorkspace("all");
+            updateApp();
+            window.scrollTo({ top: 0, behavior: "smooth" });
         });
     });
 
@@ -368,9 +414,38 @@ function bindEvents() {
     });
     dom.creativeEditFullBtn.addEventListener("click", () => {
         const targetWs = state.mode === "text" ? "text" : "numbers";
-        state.workspace = targetWs;
-        dom.wsTabs.forEach(t => t.classList.toggle("active", t.dataset.ws === targetWs));
-        applyWorkspaceVisibility();
+        switchWorkspace(targetWs);
+    });
+    dom.creativeInputBaseSelect.addEventListener("change", () => {
+        const base = getEffectiveBase(dom.creativeInputBaseSelect, dom.creativeInputCustomBase);
+        setBaseSelectors(dom.inputBaseSelect, dom.inputCustomBase, base);
+        updateApp();
+    });
+    dom.creativeInputCustomBase.addEventListener("input", () => {
+        const base = getEffectiveBase(dom.creativeInputBaseSelect, dom.creativeInputCustomBase);
+        setBaseSelectors(dom.inputBaseSelect, dom.inputCustomBase, base);
+        updateApp();
+    });
+    dom.creativeOutputBaseSelect.addEventListener("change", () => {
+        const base = getEffectiveBase(dom.creativeOutputBaseSelect, dom.creativeOutputCustomBase);
+        setBaseSelectors(dom.outputBaseSelect, dom.outputCustomBase, base);
+        state.creativeNumberSource = "target";
+        updateApp();
+    });
+    dom.creativeOutputCustomBase.addEventListener("input", () => {
+        const base = getEffectiveBase(dom.creativeOutputBaseSelect, dom.creativeOutputCustomBase);
+        setBaseSelectors(dom.outputBaseSelect, dom.outputCustomBase, base);
+        state.creativeNumberSource = "target";
+        updateApp();
+    });
+    dom.creativeSwapBasesBtn.addEventListener("click", swapBases);
+    dom.creativeSourceInputBtn.addEventListener("click", () => {
+        state.creativeNumberSource = "input";
+        renderCreativeSource();
+    });
+    dom.creativeSourceTargetBtn.addEventListener("click", () => {
+        state.creativeNumberSource = "target";
+        renderCreativeSource();
     });
 
     // Batch Analyzer
@@ -400,6 +475,20 @@ function bindEvents() {
 }
 
 // --- Workspace & Mode Management ---
+
+function switchWorkspace(ws) {
+    const valid = ["home", "all", "numbers", "text", "batch", "bitwise", "creative"];
+    const target = valid.includes(ws) ? ws : "home";
+    state.workspace = target;
+    dom.wsTabs.forEach(t => t.classList.toggle("active", t.dataset.ws === target));
+    if (target === "text" && state.mode !== "text") {
+        setMode("text", false);
+    } else if (target === "numbers" && state.mode !== "number") {
+        setMode("number", false);
+    }
+    applyWorkspaceVisibility();
+    renderCreativeSource();
+}
 
 function setMode(mode, refresh = true) {
     state.mode = mode === "text" ? "text" : "number";
@@ -465,13 +554,31 @@ function loadDecimalIntoNumberMode(decVal) {
 // --- URL State Sharing ---
 
 function loadStateFromUrl() {
+    const navEntries = typeof performance !== "undefined" && performance.getEntriesByType
+        ? performance.getEntriesByType("navigation")
+        : [];
+    const isReload = navEntries.length > 0 && navEntries[0].type === "reload";
+
     const params = new URLSearchParams(window.location.search);
     if (!params.toString()) return;
 
-    const ws = params.get("ws");
-    if (ws && ["all", "numbers", "text", "batch", "bitwise", "creative"].includes(ws)) {
-        state.workspace = ws;
-        dom.wsTabs.forEach(t => t.classList.toggle("active", t.dataset.ws === ws));
+    if (isReload) {
+        state.workspace = "home";
+        dom.wsTabs.forEach(t => t.classList.toggle("active", t.dataset.ws === "home"));
+        if (params.has("ws")) {
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete("ws");
+            window.history.replaceState({}, "", cleanUrl.toString());
+        }
+    } else {
+        const ws = params.get("ws");
+        if (ws && ["home", "all", "numbers", "text", "batch", "bitwise", "creative"].includes(ws)) {
+            state.workspace = ws;
+            dom.wsTabs.forEach(t => t.classList.toggle("active", t.dataset.ws === ws));
+        } else if (params.has("val") || params.has("mode") || params.has("inBase") || params.has("outBase")) {
+            state.workspace = "all";
+            dom.wsTabs.forEach(t => t.classList.toggle("active", t.dataset.ws === "all"));
+        }
     }
 
     const mode = params.get("mode");
@@ -519,7 +626,6 @@ function shareCurrentState() {
         url.searchParams.set("id", dom.optIgnoreDiacritics.checked ? "1" : "0");
         url.searchParams.set("unit", dom.textUnitSelect.value);
     }
-    window.history.replaceState({}, "", url.toString());
     copyToClipboard(url.toString(), "Shareable URL copied to clipboard!");
 }
 
@@ -607,15 +713,80 @@ function updateTextMode() {
     renderCreativeSource();
 }
 
+function getEnteredNumberSequence() {
+    let s = (dom.numInput.value || "").trim();
+    if (!s) {
+        return { tokens: ["0"], str: "0", base: state.inputBase };
+    }
+    let effectiveBase = state.inputBase;
+    const lower = s.toLowerCase();
+    if (lower.startsWith("0x") && (state.inputBase === 16 || state.inputBase === 10)) {
+        s = s.slice(2);
+        effectiveBase = 16;
+    } else if (lower.startsWith("0b") && (state.inputBase === 2 || state.inputBase === 10)) {
+        s = s.slice(2);
+        effectiveBase = 2;
+    } else if (lower.startsWith("0o") && (state.inputBase === 8 || state.inputBase === 10)) {
+        s = s.slice(2);
+        effectiveBase = 8;
+    }
+    if (effectiveBase <= 36) {
+        s = s.toUpperCase();
+    }
+    return { tokens: Array.from(s), str: s, base: effectiveBase };
+}
+
+function getCreativeSequence() {
+    if (state.mode !== "number") {
+        return {
+            tokens: state.activeTokens,
+            str: state.activeNormalizedStr,
+            base: null,
+            sourceKind: "text"
+        };
+    }
+    if (!state.isValidNumber) {
+        return { tokens: [], str: "", base: state.inputBase, sourceKind: "invalid" };
+    }
+    if (state.workspace === "creative" && state.creativeNumberSource === "input") {
+        const entered = getEnteredNumberSequence();
+        return { ...entered, sourceKind: "input" };
+    }
+    return {
+        tokens: state.activeTokens,
+        str: state.activeNormalizedStr,
+        base: state.outputBase,
+        sourceKind: "target"
+    };
+}
+
 function renderCreativeSource() {
-    const tokens = state.activeTokens;
     const isNumber = state.mode === "number";
+    const seq = getCreativeSequence();
+    const tokens = seq.tokens;
 
     dom.creativeModeNumber.classList.toggle("active", isNumber);
     dom.creativeModeText.classList.toggle("active", !isNumber);
-    dom.creativeInputLabel.textContent = isNumber
-        ? `Creating art & audio for (Number in Base ${state.inputBase})`
-        : `Creating art & audio for (Text • ${dom.textUnitSelect.value === "word" ? "Word Mode" : "Character Mode"})`;
+    dom.creativeBaseControls.classList.toggle("hidden", !isNumber);
+    dom.creativeSourceInputBtn.classList.toggle("active", state.creativeNumberSource === "input");
+    dom.creativeSourceTargetBtn.classList.toggle("active", state.creativeNumberSource === "target");
+
+    if (isNumber) {
+        if (document.activeElement !== dom.creativeInputCustomBase) {
+            setBaseSelectors(dom.creativeInputBaseSelect, dom.creativeInputCustomBase, state.inputBase);
+        }
+        if (document.activeElement !== dom.creativeOutputCustomBase) {
+            setBaseSelectors(dom.creativeOutputBaseSelect, dom.creativeOutputCustomBase, state.outputBase);
+        }
+        dom.creativeInputLabel.textContent = seq.sourceKind === "input"
+            ? `Creating art & audio for (Entered Number in Base ${seq.base})`
+            : `Creating art & audio for (Base ${state.inputBase} → Target Base ${state.outputBase})`;
+        dom.creativeLiveInput.placeholder = "Enter number (supports 0x, 0b, 0o prefixes)...";
+    } else {
+        dom.creativeInputLabel.textContent =
+            `Creating art & audio for (Text • ${dom.textUnitSelect.value === "word" ? "Word Mode" : "Character Mode"})`;
+        dom.creativeLiveInput.placeholder = "Type a word, phrase, or sentence...";
+    }
 
     if (document.activeElement !== dom.creativeLiveInput) {
         dom.creativeLiveInput.value = isNumber ? dom.numInput.value : dom.textInput.value;
@@ -650,13 +821,15 @@ function renderCreativeSource() {
     if (isNumber) {
         const rawTrim = dom.numInput.value.trim() || "0";
         const outStr = state.activeNormalizedStr;
+        const activeStr = seq.str;
+        const shortActive = activeStr.length > 26 ? activeStr.slice(0, 26) + "…" : activeStr;
+        const sourceTag = seq.sourceKind === "input" ? "Entered" : "Target";
         dom.creativeConversionInfo.innerHTML =
             `Input: <strong>${escapeHtml(rawTrim)}</strong> (Base ${state.inputBase}) &nbsp;→&nbsp; ` +
             `Target Base ${state.outputBase}: <strong>${escapeHtml(outStr)}</strong> &nbsp;•&nbsp; ` +
             `Decimal: <strong>${escapeHtml(state.decimalValue.toString(10))}</strong>`;
-        const shortOut = outStr.length > 26 ? outStr.slice(0, 26) + "…" : outStr;
-        dom.artSourceCaption.textContent = `Generating for: ${shortOut} (Base ${state.outputBase})`;
-        dom.audioSourceCaption.textContent = `Synthesizing for: ${shortOut} (Base ${state.outputBase})`;
+        dom.artSourceCaption.textContent = `Generating for: ${shortActive} (Base ${seq.base} • ${sourceTag})`;
+        dom.audioSourceCaption.textContent = `Synthesizing for: ${shortActive} (Base ${seq.base} • ${sourceTag})`;
     } else {
         const normStr = state.activeNormalizedStr;
         const shortNorm = normStr.length > 36 ? normStr.slice(0, 36) + "…" : normStr;
@@ -724,6 +897,10 @@ function generateRandomPalindrome() {
         setBaseSelectors(dom.inputBaseSelect, dom.inputCustomBase, chosenBase);
         setBaseSelectors(dom.outputBaseSelect, dom.outputCustomBase, chosenBase);
         updateApp();
+    }
+
+    if (state.workspace === "home") {
+        switchWorkspace("all");
     }
 
     dom.symmetryBadge.style.transform = "scale(1.15)";
@@ -1529,7 +1706,7 @@ function drawMandala() {
     const height = dom.mandalaCanvas.height;
     ctx.clearRect(0, 0, width, height);
 
-    const tokens = state.activeTokens;
+    const { tokens } = getCreativeSequence();
     const len = tokens.length;
     if (len === 0) return;
 
@@ -1635,7 +1812,8 @@ function startMandalaAnimation() {
 function downloadMandala() {
     const dataUrl = dom.mandalaCanvas.toDataURL("image/png");
     const link = document.createElement("a");
-    const slug = (state.activeNormalizedStr || "pattern").slice(0, 24).replace(/[^a-zA-Z0-9_-]/g, "_");
+    const { str } = getCreativeSequence();
+    const slug = (str || "pattern").slice(0, 24).replace(/[^a-zA-Z0-9_-]/g, "_");
     link.download = `symmetra-mandala-${slug}.png`;
     link.href = dataUrl;
     link.click();
@@ -1645,7 +1823,7 @@ function downloadMandala() {
 
 function playAudioSymmetry() {
     if (state.isPlayMode) return;
-    const tokens = state.activeTokens;
+    const { tokens } = getCreativeSequence();
     if (!tokens.length) return;
 
     if (!state.audioContext) {

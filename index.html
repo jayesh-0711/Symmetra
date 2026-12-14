@@ -53,22 +53,263 @@
 
     <!-- Workspace Focus Tabs -->
     <nav class="workspace-nav" aria-label="Workspace View">
-        <button type="button" class="ws-tab active" data-ws="all">All Panels</button>
-        <button type="button" class="ws-tab" data-ws="numbers">Numbers &amp; Theory</button>
-        <button type="button" class="ws-tab" data-ws="text">Text &amp; Algorithms</button>
-        <button type="button" class="ws-tab" data-ws="batch">Batch &amp; Export</button>
-        <button type="button" class="ws-tab" data-ws="bitwise">Bitwise Lab</button>
-        <button type="button" class="ws-tab" data-ws="creative">Creative Studio</button>
+        <div class="workspace-nav-inner">
+            <div class="workspace-tabs">
+                <button type="button" class="ws-tab active" data-ws="home">Home</button>
+                <button type="button" class="ws-tab" data-ws="all">All Panels</button>
+                <button type="button" class="ws-tab" data-ws="numbers">Numbers &amp; Theory</button>
+                <button type="button" class="ws-tab" data-ws="text">Text &amp; Algorithms</button>
+                <button type="button" class="ws-tab" data-ws="batch">Batch &amp; Export</button>
+                <button type="button" class="ws-tab" data-ws="bitwise">Bitwise Lab</button>
+                <button type="button" class="ws-tab" data-ws="creative">Creative Studio</button>
+            </div>
+        </div>
     </nav>
 
     <main class="app-container">
+        <!-- Dedicated Home Page (Description & Features Only) -->
+        <section class="panel home-section" id="home-section" data-workspaces="home" aria-label="Symmetra Home">
+            <div class="home-hero">
+                <div class="home-hero-aurora" aria-hidden="true"></div>
+                <div class="home-hero-content">
+                    <div class="home-eyebrow">
+                        <span class="home-pulse-dot" aria-hidden="true"></span>
+                        <span class="home-eyebrow-brand">Interactive Symmetry Workbench</span>
+                    </div>
+                    <h2 class="home-title">
+                        Where Numbers, Language &amp; Logic <span class="home-gradient-text">Mirror Themselves</span>
+                    </h2>
+                    <p class="home-lead">
+                        <strong>Symmetra</strong> is an interactive mathematical and algorithmic workbench designed for
+                        curiosity. Convert arbitrary-precision integers across bases 2&ndash;62, inspect Unicode and
+                        word palindromes with glowing mirror arches, run classic sequence algorithms in real time,
+                        discover dual-base palindromic primes, process thousands of items in bulk, trace live bitwise
+                        logic gates, and transform symmetry into rotating mandalas and harmonic sound.
+                    </p>
+                    <div class="home-cta-row">
+                        <button type="button" class="btn btn-primary home-cta-primary" data-jump-ws="all">
+                            Open All Panels &rarr;
+                        </button>
+                    </div>
+                </div>
+
+                <div class="home-hero-visual" aria-hidden="true">
+                    <div class="symmetry-orbit">
+                        <div class="orbit-ring orbit-ring-outer"></div>
+                        <div class="orbit-ring orbit-ring-mid"></div>
+                        <div class="orbit-ring orbit-ring-inner"></div>
+                        <div class="orbit-core">
+                            <span class="orbit-code">12B21<sub>16</sub></span>
+                            <span class="orbit-mirror">&#8596;</span>
+                            <span class="orbit-sub">76577<sub>10</sub></span>
+                        </div>
+                        <span class="orbit-chip orbit-chip-tl">Bases 2&ndash;62</span>
+                        <span class="orbit-chip orbit-chip-tr">Manacher O(n)</span>
+                        <span class="orbit-chip orbit-chip-bl">Miller-Rabin</span>
+                        <span class="orbit-chip orbit-chip-br">Web Audio</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Key Capabilities Highlights -->
+            <div class="home-highlights">
+                <div class="home-stat-card">
+                    <span class="home-stat-num">2 &ndash; 62</span>
+                    <span class="home-stat-label">Number Bases</span>
+                    <span class="home-stat-sub">Arbitrary-precision BigInt with <code>0x</code>, <code>0b</code>, <code>0o</code> &amp; Base64</span>
+                </div>
+                <div class="home-stat-card">
+                    <span class="home-stat-num">5</span>
+                    <span class="home-stat-label">String Algorithms</span>
+                    <span class="home-stat-sub">Manacher LPS, DP Subsequence, Min Edits, Partitioning &amp; KMP</span>
+                </div>
+                <div class="home-stat-card">
+                    <span class="home-stat-num">5,000+</span>
+                    <span class="home-stat-label">Batch Processing</span>
+                    <span class="home-stat-sub">Paste or upload UTF-8 <code>.txt</code> / <code>.csv</code> &amp; export JSON/CSV</span>
+                </div>
+                <div class="home-stat-card">
+                    <span class="home-stat-num">100%</span>
+                    <span class="home-stat-label">Browser-Native</span>
+                    <span class="home-stat-sub">Zero backend, strict CSP, HTML5 Canvas &amp; Web Audio API</span>
+                </div>
+            </div>
+
+            <!-- Interactive Features Grid -->
+            <div class="home-features-block">
+                <div class="home-section-head">
+                    <h3>Explore the Workbench</h3>
+                    <p>Every tool is organized into focused workspaces. Click any feature below to jump straight in,
+                        or hover the <strong>&#9432;</strong> icon inside any panel for quick help.</p>
+                </div>
+
+                <div class="home-features-grid">
+                    <article class="home-feature-card" data-jump-ws="all" data-jump-panel="controls">
+                        <div class="home-feature-top">
+                            <span class="home-feature-icon">⚡</span>
+                            <span class="home-feature-tag">Input &amp; Bases</span>
+                        </div>
+                        <h4>Configuration</h4>
+                        <p>Switch between arbitrary-precision Number mode (bases 2&ndash;62 with <code>0x</code>,
+                            <code>0b</code>, <code>0o</code> prefixes) and Unicode-safe Text / Words mode with case,
+                            punctuation, and accent normalization.</p>
+                        <button type="button" class="home-feature-link" data-jump-ws="all" data-jump-panel="controls">Open in All Panels &rarr;</button>
+                    </article>
+
+                    <article class="home-feature-card" data-jump-ws="all" data-jump-panel="visualizer">
+                        <div class="home-feature-top">
+                            <span class="home-feature-icon">🔍</span>
+                            <span class="home-feature-tag">Visual Symmetry</span>
+                        </div>
+                        <h4>Symmetry Arch Visualizer</h4>
+                        <p>Connects mirror pairs from the outer edges inward with solid emerald arcs for matches and
+                            dashed pink arcs for mismatches, complete with character or word alignment breakdowns.</p>
+                        <button type="button" class="home-feature-link" data-jump-ws="all" data-jump-panel="visualizer">Open Symmetry Arch Visualizer &rarr;</button>
+                    </article>
+
+                    <article class="home-feature-card" data-jump-ws="numbers" data-jump-panel="conversions">
+                        <div class="home-feature-top">
+                            <span class="home-feature-icon">📊</span>
+                            <span class="home-feature-tag">Base Matrix</span>
+                        </div>
+                        <h4>Multi-Base Matrix</h4>
+                        <p>Inspect your active integer simultaneously across Binary, Octal, Decimal, Hexadecimal,
+                            Base 36, Base 62, Base64, and your Target Base, flagging every palindromic representation.</p>
+                        <button type="button" class="home-feature-link" data-jump-ws="numbers" data-jump-panel="conversions">Open Numbers &amp; Theory &rarr;</button>
+                    </article>
+
+                    <article class="home-feature-card" data-jump-ws="text" data-jump-panel="algo-toolkit">
+                        <div class="home-feature-top">
+                            <span class="home-feature-icon">🧠</span>
+                            <span class="home-feature-tag">Algorithms</span>
+                        </div>
+                        <h4>String Palindrome Algorithm Toolkit</h4>
+                        <p>Analyze normalized sequences in real time using Manacher's longest palindromic substring,
+                            DP longest subsequence, minimum edits, optimal partitioning, and KMP completion.</p>
+                        <button type="button" class="home-feature-link" data-jump-ws="text" data-jump-panel="algo-toolkit">Open Text &amp; Algorithms &rarr;</button>
+                    </article>
+
+                    <article class="home-feature-card" data-jump-ws="numbers" data-jump-panel="number-theory">
+                        <div class="home-feature-top">
+                            <span class="home-feature-icon">🔢</span>
+                            <span class="home-feature-tag">Number Theory</span>
+                        </div>
+                        <h4>Number Theory &amp; Dual-Base Search</h4>
+                        <p>Test Miller-Rabin primality and Palindromic Prime / Emirp status, navigate previous or next
+                            palindromes, and search ranges for numbers palindromic in two bases at once.</p>
+                        <button type="button" class="home-feature-link" data-jump-ws="numbers" data-jump-panel="number-theory">Open Numbers &amp; Theory &rarr;</button>
+                    </article>
+
+                    <article class="home-feature-card" data-jump-ws="creative" data-jump-panel="creative-source-panel">
+                        <div class="home-feature-top">
+                            <span class="home-feature-icon">✨</span>
+                            <span class="home-feature-tag">Live Studio</span>
+                        </div>
+                        <h4>Creative Source Inspector</h4>
+                        <p>Edit numbers or text directly inside Creative Studio and watch the live normalized token
+                            strip that drives both the Symmetric Mandala rings and the Audio-Symmetry Synth.</p>
+                        <button type="button" class="home-feature-link" data-jump-ws="creative" data-jump-panel="creative-source-panel">Open Creative Studio &rarr;</button>
+                    </article>
+
+                    <article class="home-feature-card" data-jump-ws="creative" data-jump-panel="art">
+                        <div class="home-feature-top">
+                            <span class="home-feature-icon">🎨</span>
+                            <span class="home-feature-tag">Generative Art</span>
+                        </div>
+                        <h4>Symmetric Math Mandala</h4>
+                        <p>Map each digit or token of your active sequence to concentric geometric rings, rotational
+                            symmetry folds, and neon color palettes on an HTML5 canvas with PNG export.</p>
+                        <button type="button" class="home-feature-link" data-jump-ws="creative" data-jump-panel="art">Open Creative Studio &rarr;</button>
+                    </article>
+
+                    <article class="home-feature-card" data-jump-ws="creative" data-jump-panel="audio">
+                        <div class="home-feature-top">
+                            <span class="home-feature-icon">🎵</span>
+                            <span class="home-feature-tag">Harmonic Sound</span>
+                        </div>
+                        <h4>Audio-Symmetry Synth</h4>
+                        <p>Hear symmetry through the Web Audio API across Sine, Triangle, Sawtooth, and Square
+                            waveforms—true palindromes sound identical forwards and backwards.</p>
+                        <button type="button" class="home-feature-link" data-jump-ws="creative" data-jump-panel="audio">Open Creative Studio &rarr;</button>
+                    </article>
+
+                    <article class="home-feature-card" data-jump-ws="batch" data-jump-panel="batch-panel">
+                        <div class="home-feature-top">
+                            <span class="home-feature-icon">📦</span>
+                            <span class="home-feature-tag">Bulk Workflow</span>
+                        </div>
+                        <h4>Batch / Bulk Analyzer &amp; Export</h4>
+                        <p>Paste lists or upload plain UTF-8 <code>.txt</code> and <code>.csv</code> datasets up to
+                            5,000 items to classify palindromes, convert bases, filter rows, and export CSV/JSON.</p>
+                        <button type="button" class="home-feature-link" data-jump-ws="batch" data-jump-panel="batch-panel">Open Batch &amp; Export &rarr;</button>
+                    </article>
+
+                    <article class="home-feature-card" data-jump-ws="bitwise" data-jump-panel="bitwise-lab">
+                        <div class="home-feature-top">
+                            <span class="home-feature-icon">🧪</span>
+                            <span class="home-feature-tag">Digital Logic</span>
+                        </div>
+                        <h4>Interactive Bitwise Laboratory</h4>
+                        <p>Align two integers in binary across <code>AND</code>, <code>OR</code>, <code>XOR</code>,
+                            <code>NOT</code>, and bit shifts. Hover any bit column to stimulate the live SVG logic gate.</p>
+                        <button type="button" class="home-feature-link" data-jump-ws="bitwise" data-jump-panel="bitwise-lab">Open Bitwise Lab &rarr;</button>
+                    </article>
+                </div>
+            </div>
+
+            <!-- Interactive Classic Symmetry Starters -->
+            <div class="home-examples-strip">
+                <div class="home-examples-copy">
+                    <h4>Try a Classic Symmetry</h4>
+                    <p>Load an iconic palindrome directly into the workbench:</p>
+                </div>
+                <div class="home-examples-actions">
+                    <button type="button" class="home-preset-pill" data-preset-mode="number" data-preset-val="585"
+                        data-preset-in="10" data-preset-out="2">
+                        <span class="preset-main">585<sub>10</sub> &rarr; 1001001001<sub>2</sub></span>
+                        <span class="preset-tag">Dual-Base Palindrome</span>
+                    </button>
+                    <button type="button" class="home-preset-pill" data-preset-mode="number" data-preset-val="12B21"
+                        data-preset-in="16" data-preset-out="10">
+                        <span class="preset-main">12B21<sub>16</sub> &rarr; 76577<sub>10</sub></span>
+                        <span class="preset-tag">Hexadecimal Mirror</span>
+                    </button>
+                    <button type="button" class="home-preset-pill" data-preset-mode="text"
+                        data-preset-val="A man, a plan, a canal: Panama!" data-preset-unit="char">
+                        <span class="preset-main">&ldquo;A man, a plan, a canal: Panama!&rdquo;</span>
+                        <span class="preset-tag">Natural Language</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
         <!-- Control Panel Section -->
         <section class="panel control-panel" id="controls" data-workspaces="all numbers text">
             <div class="panel-header">
                 <h2><span class="icon">⚡</span> Configuration</h2>
-                <div class="mode-switch" role="tablist" aria-label="Input Mode">
-                    <button type="button" class="mode-btn active" id="mode-number-btn" data-mode="number">Number</button>
-                    <button type="button" class="mode-btn" id="mode-text-btn" data-mode="text">Text / Words</button>
+                <div class="panel-header-actions">
+                    <div class="mode-switch" role="tablist" aria-label="Input Mode">
+                        <button type="button" class="mode-btn active" id="mode-number-btn" data-mode="number">Number</button>
+                        <button type="button" class="mode-btn" id="mode-text-btn" data-mode="text">Text / Words</button>
+                    </div>
+                    <div class="panel-info-wrap">
+                        <button type="button" class="panel-info-btn" aria-describedby="about-controls"
+                            aria-label="Configuration info">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="16" x2="12" y2="12"></line>
+                                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                            </svg>
+                        </button>
+                        <div class="panel-about" id="about-controls" role="tooltip">
+                            <span class="panel-about-title">Configuration</span>
+                            <p class="panel-about-text">Switch between <strong>Number</strong> mode (arbitrary-precision BigInt
+                                input in bases 2&ndash;62 with <code>0x</code>, <code>0b</code>, <code>0o</code> prefix support) and
+                                <strong>Text / Words</strong> mode (Unicode grapheme-safe or word-by-word palindrome checking with
+                                case, punctuation, and accent toggles), or click a preset tag to test immediately.</p>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -174,10 +415,29 @@
         <section class="panel visualizer-panel" id="visualizer" data-workspaces="all numbers text">
             <div class="panel-header">
                 <h2><span class="icon">🔍</span> Symmetry Arch Visualizer</h2>
-                <div class="header-badges">
-                    <button type="button" id="copy-normalized-btn" class="btn btn-secondary btn-sm"
-                        title="Copy active evaluated sequence">Copy</button>
-                    <div class="status-indicator" id="symmetry-badge">Checking...</div>
+                <div class="panel-header-actions">
+                    <div class="header-badges">
+                        <button type="button" id="copy-normalized-btn" class="btn btn-secondary btn-sm"
+                            title="Copy active evaluated sequence">Copy</button>
+                        <div class="status-indicator" id="symmetry-badge">Checking...</div>
+                    </div>
+                    <div class="panel-info-wrap">
+                        <button type="button" class="panel-info-btn" aria-describedby="about-visualizer"
+                            aria-label="Symmetry Arch Visualizer info">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="16" x2="12" y2="12"></line>
+                                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                            </svg>
+                        </button>
+                        <div class="panel-about" id="about-visualizer" role="tooltip">
+                            <span class="panel-about-title">Symmetry Arch Visualizer</span>
+                            <p class="panel-about-text">Visualizes mirror pairs across the active number or normalized text
+                                sequence. Solid emerald arches connect matching outer-to-inner pairs, while dashed pink arches
+                                highlight mismatches, accompanied by a pair-by-pair alignment summary.</p>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -195,7 +455,26 @@
         <section class="panel grid-panel" id="conversions" data-workspaces="all numbers">
             <div class="panel-header">
                 <h2><span class="icon">📊</span> Multi-Base Matrix</h2>
-                <span class="panel-meta" id="matrix-meta">Click any copy button to copy representation</span>
+                <div class="panel-header-actions">
+                    <span class="panel-meta" id="matrix-meta">Click any copy button to copy representation</span>
+                    <div class="panel-info-wrap">
+                        <button type="button" class="panel-info-btn" aria-describedby="about-conversions"
+                            aria-label="Multi-Base Matrix info">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="16" x2="12" y2="12"></line>
+                                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                            </svg>
+                        </button>
+                        <div class="panel-about" id="about-conversions" role="tooltip">
+                            <span class="panel-about-title">Multi-Base Matrix</span>
+                            <p class="panel-about-text">Displays your current integer simultaneously in Binary (base 2), Octal
+                                (base 8), Decimal (base 10), Hexadecimal (base 16), Base 36, Base 62, Base64, and your chosen
+                                Target Base, flagging which representations are palindromes and letting you copy any value.</p>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="matrix-grid" id="matrix-grid">
                 <!-- Javascript will populate base cards -->
@@ -206,7 +485,27 @@
         <section class="panel algo-panel" id="algo-toolkit" data-workspaces="all text numbers">
             <div class="panel-header">
                 <h2><span class="icon">🧠</span> String Palindrome Algorithm Toolkit</h2>
-                <span class="panel-meta" id="algo-token-count">0 tokens</span>
+                <div class="panel-header-actions">
+                    <span class="panel-meta" id="algo-token-count">0 tokens</span>
+                    <div class="panel-info-wrap">
+                        <button type="button" class="panel-info-btn" aria-describedby="about-algo-toolkit"
+                            aria-label="String Palindrome Algorithm Toolkit info">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="16" x2="12" y2="12"></line>
+                                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                            </svg>
+                        </button>
+                        <div class="panel-about" id="about-algo-toolkit" role="tooltip">
+                            <span class="panel-about-title">String Palindrome Algorithm Toolkit</span>
+                            <p class="panel-about-text">Runs classic sequence algorithms in real time on your active tokens:
+                                <strong>Manacher's algorithm</strong> for the longest palindromic substring, <strong>Dynamic
+                                Programming</strong> for longest palindromic subsequence, minimum insertions/substitutions, optimal
+                                palindrome partitioning, and <strong>KMP</strong> shortest prefix/suffix completion.</p>
+                        </div>
+                    </div>
+                </div>
             </div>
             <p class="panel-desc">Real-time algorithmic analysis on the active normalized sequence: Manacher's LPS,
                 Dynamic Programming minimum insertions, optimal palindrome partitioning, and KMP completion helper.</p>
@@ -276,7 +575,26 @@
         <section class="panel theory-panel" id="number-theory" data-workspaces="all numbers">
             <div class="panel-header">
                 <h2><span class="icon">🔢</span> Number Theory &amp; Dual-Base Search</h2>
-                <span class="panel-meta" id="theory-base-meta">Target Base: 10</span>
+                <div class="panel-header-actions">
+                    <span class="panel-meta" id="theory-base-meta">Target Base: 10</span>
+                    <div class="panel-info-wrap">
+                        <button type="button" class="panel-info-btn" aria-describedby="about-number-theory"
+                            aria-label="Number Theory and Dual-Base Search info">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="16" x2="12" y2="12"></line>
+                                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                            </svg>
+                        </button>
+                        <div class="panel-about" id="about-number-theory" role="tooltip">
+                            <span class="panel-about-title">Number Theory &amp; Dual-Base Search</span>
+                            <p class="panel-about-text">Checks Miller-Rabin primality and Palindromic Prime / Emirp status, finds
+                                the nearest previous and next palindromes in your Target Base, and searches numeric ranges for
+                                numbers that are palindromic in two bases at once (with optional prime filtering and CSV/JSON export).</p>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div class="theory-layout">
@@ -357,12 +675,32 @@
         <section class="panel creative-source-panel hidden" id="creative-source-panel" data-workspaces="creative">
             <div class="panel-header">
                 <h2><span class="icon">✨</span> Creative Source Inspector</h2>
-                <div class="header-badges">
-                    <div class="mode-switch" role="tablist" aria-label="Creative Source Mode">
-                        <button type="button" class="mode-btn active" id="creative-mode-number">Number</button>
-                        <button type="button" class="mode-btn" id="creative-mode-text">Text / Words</button>
+                <div class="panel-header-actions">
+                    <div class="header-badges">
+                        <div class="mode-switch" role="tablist" aria-label="Creative Source Mode">
+                            <button type="button" class="mode-btn active" id="creative-mode-number">Number</button>
+                            <button type="button" class="mode-btn" id="creative-mode-text">Text / Words</button>
+                        </div>
+                        <div class="status-indicator" id="creative-symmetry-badge">Checking...</div>
                     </div>
-                    <div class="status-indicator" id="creative-symmetry-badge">Checking...</div>
+                    <div class="panel-info-wrap">
+                        <button type="button" class="panel-info-btn" aria-describedby="about-creative-source"
+                            aria-label="Creative Source Inspector info">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="16" x2="12" y2="12"></line>
+                                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                            </svg>
+                        </button>
+                        <div class="panel-about" id="about-creative-source" role="tooltip">
+                            <span class="panel-about-title">Creative Source Inspector</span>
+                            <p class="panel-about-text">Provides a live input bar and base changer inside Creative Studio so you
+                                can edit numbers or text directly, switch bases (2&ndash;62), choose whether to draw from your
+                                entered number or its Target Base conversion, and watch the symmetry tokens that drive the Mandala
+                                rings and Audio-Symmetry Synth notes.</p>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="creative-source-grid">
@@ -373,6 +711,47 @@
                             placeholder="Type a number or text...">
                         <button type="button" id="creative-edit-full-btn" class="btn btn-secondary btn-sm"
                             title="Open full Configuration & Visualizer">Full Controls</button>
+                    </div>
+                    <div id="creative-base-controls" class="creative-base-controls">
+                        <div class="base-select-row creative-base-row">
+                            <div class="form-group">
+                                <label for="creative-input-base">Input Base</label>
+                                <select id="creative-input-base">
+                                    <option value="2">2 (Binary)</option>
+                                    <option value="8">8 (Octal)</option>
+                                    <option value="10">10 (Decimal)</option>
+                                    <option value="16" selected>16 (Hexadecimal)</option>
+                                    <option value="36">36 (Alphanumeric)</option>
+                                    <option value="custom">Custom (2–62)</option>
+                                </select>
+                                <input type="number" id="creative-input-custom-base" class="custom-base-input hidden"
+                                    min="2" max="62" value="12" aria-label="Creative custom input base">
+                            </div>
+
+                            <button type="button" id="creative-swap-bases-btn" class="btn btn-secondary btn-icon"
+                                title="Swap Input & Target Bases (converts value)">⇄</button>
+
+                            <div class="form-group">
+                                <label for="creative-output-base">Target Base</label>
+                                <select id="creative-output-base">
+                                    <option value="2">2 (Binary)</option>
+                                    <option value="8">8 (Octal)</option>
+                                    <option value="10" selected>10 (Decimal)</option>
+                                    <option value="16">16 (Hexadecimal)</option>
+                                    <option value="36">36 (Alphanumeric)</option>
+                                    <option value="custom">Custom (2–62)</option>
+                                </select>
+                                <input type="number" id="creative-output-custom-base" class="custom-base-input hidden"
+                                    min="2" max="62" value="7" aria-label="Creative custom target base">
+                            </div>
+                        </div>
+                        <div class="creative-pattern-source">
+                            <span class="creative-pattern-label">Draw Pattern From:</span>
+                            <div class="mode-switch" role="group" aria-label="Creative Pattern Source">
+                                <button type="button" class="mode-btn active" id="creative-source-input-btn">Entered Number</button>
+                                <button type="button" class="mode-btn" id="creative-source-target-btn">Target Base</button>
+                            </div>
+                        </div>
                     </div>
                     <div class="creative-conversion-info" id="creative-conversion-info">
                         Source: —
@@ -389,12 +768,31 @@
         <section class="panel art-panel" id="art" data-workspaces="all creative">
             <div class="panel-header">
                 <h2><span class="icon">🎨</span> Symmetric Math Mandala</h2>
-                <button id="download-art-btn" class="btn btn-secondary btn-sm" title="Save Pattern">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
-                    </svg>
-                </button>
+                <div class="panel-header-actions">
+                    <button id="download-art-btn" class="btn btn-secondary btn-sm" title="Save Pattern">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+                        </svg>
+                    </button>
+                    <div class="panel-info-wrap">
+                        <button type="button" class="panel-info-btn" aria-describedby="about-art"
+                            aria-label="Symmetric Math Mandala info">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="16" x2="12" y2="12"></line>
+                                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                            </svg>
+                        </button>
+                        <div class="panel-about" id="about-art" role="tooltip">
+                            <span class="panel-about-title">Symmetric Math Mandala</span>
+                            <p class="panel-about-text">Maps each token or digit of your active sequence to concentric geometric
+                                rings, symmetry folds, and neon colors on an HTML5 canvas. Adjust the rotation slider or click the
+                                download button to export the artwork as a PNG.</p>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="creative-sub-caption" id="art-source-caption">Generating for: —</div>
             <div class="canvas-container">
@@ -410,9 +808,28 @@
         <section class="panel audio-panel" id="audio" data-workspaces="all creative">
             <div class="panel-header">
                 <h2><span class="icon">🎵</span> Audio-Symmetry Synth</h2>
-                <div class="synth-controls">
-                    <button id="play-btn" class="btn btn-primary btn-sm">▶ Play Symmetry</button>
-                    <button id="stop-btn" class="btn btn-danger btn-sm" disabled>■ Stop</button>
+                <div class="panel-header-actions">
+                    <div class="synth-controls">
+                        <button id="play-btn" class="btn btn-primary btn-sm">▶ Play Symmetry</button>
+                        <button id="stop-btn" class="btn btn-danger btn-sm" disabled>■ Stop</button>
+                    </div>
+                    <div class="panel-info-wrap">
+                        <button type="button" class="panel-info-btn" aria-describedby="about-audio"
+                            aria-label="Audio-Symmetry Synth info">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="16" x2="12" y2="12"></line>
+                                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                            </svg>
+                        </button>
+                        <div class="panel-about" id="about-audio" role="tooltip">
+                            <span class="panel-about-title">Audio-Symmetry Synth</span>
+                            <p class="panel-about-text">Translates each active token into a musical pitch using the Web Audio API.
+                                True palindromes produce identical melodies and harmonies whether played forwards or backwards;
+                                choose between Sine, Triangle, Sawtooth, and Square waveforms.</p>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="creative-sub-caption" id="audio-source-caption">Synthesizing for: —</div>
@@ -446,16 +863,35 @@
         <section class="panel batch-panel" id="batch-panel" data-workspaces="all batch">
             <div class="panel-header">
                 <h2><span class="icon">📦</span> Batch / Bulk Analyzer &amp; Export</h2>
-                <div class="batch-header-actions">
-                    <label class="btn btn-secondary btn-sm file-upload-btn"
-                        title="Plain UTF-8 .txt or .csv only (max 1 MB; binaries & scripts blocked)">
-                        Upload .txt / .csv
-                        <input type="file" id="batch-file-input" accept=".txt,.csv,text/plain,text/csv" hidden>
-                    </label>
-                    <button type="button" id="batch-export-csv" class="btn btn-secondary btn-sm" disabled>Export
-                        CSV</button>
-                    <button type="button" id="batch-export-json" class="btn btn-secondary btn-sm" disabled>Export
-                        JSON</button>
+                <div class="panel-header-actions">
+                    <div class="batch-header-actions">
+                        <label class="btn btn-secondary btn-sm file-upload-btn"
+                            title="Plain UTF-8 .txt or .csv only (max 1 MB; binaries & scripts blocked)">
+                            Upload .txt / .csv
+                            <input type="file" id="batch-file-input" accept=".txt,.csv,text/plain,text/csv" hidden>
+                        </label>
+                        <button type="button" id="batch-export-csv" class="btn btn-secondary btn-sm" disabled>Export
+                            CSV</button>
+                        <button type="button" id="batch-export-json" class="btn btn-secondary btn-sm" disabled>Export
+                            JSON</button>
+                    </div>
+                    <div class="panel-info-wrap">
+                        <button type="button" class="panel-info-btn" aria-describedby="about-batch"
+                            aria-label="Batch / Bulk Analyzer & Export info">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="16" x2="12" y2="12"></line>
+                                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                            </svg>
+                        </button>
+                        <div class="panel-about" id="about-batch" role="tooltip">
+                            <span class="panel-about-title">Batch / Bulk Analyzer &amp; Export</span>
+                            <p class="panel-about-text">Processes up to 5,000 numbers or phrases at once from pasted text or a
+                                plain UTF-8 <code>.txt</code>/<code>.csv</code> file. Computes palindrome status, base conversions,
+                                and minimum edits, lets you filter results, and exports structured CSV or JSON reports.</p>
+                        </div>
+                    </div>
                 </div>
             </div>
             <p class="panel-desc">Paste a list of numbers or text phrases (one per line or comma-separated) to check
@@ -539,8 +975,27 @@
         <section class="panel bitwise-panel" id="bitwise-lab" data-workspaces="all bitwise">
             <div class="panel-header">
                 <h2><span class="icon">🧪</span> Interactive Bitwise Laboratory</h2>
-                <div class="bitwise-selectors">
-                    <span class="bitwise-badge" id="bitwise-result-badge">Result: 0</span>
+                <div class="panel-header-actions">
+                    <div class="bitwise-selectors">
+                        <span class="bitwise-badge" id="bitwise-result-badge">Result: 0</span>
+                    </div>
+                    <div class="panel-info-wrap">
+                        <button type="button" class="panel-info-btn" aria-describedby="about-bitwise"
+                            aria-label="Interactive Bitwise Laboratory info">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="16" x2="12" y2="12"></line>
+                                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                            </svg>
+                        </button>
+                        <div class="panel-about" id="about-bitwise" role="tooltip">
+                            <span class="panel-about-title">Interactive Bitwise Laboratory</span>
+                            <p class="panel-about-text">Aligns two integers in binary so you can test <code>AND</code>,
+                                <code>OR</code>, <code>XOR</code>, <code>NOT</code>, and left/right bit shifts. Hover over any
+                                aligned bit column to animate live high/low signal paths through the logic gate diagram.</p>
+                        </div>
+                    </div>
                 </div>
             </div>
             <p class="panel-desc">Perform binary operations on two numbers. Hover over any bit column to see how the
